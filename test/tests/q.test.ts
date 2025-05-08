@@ -1,7 +1,7 @@
 
 import { beforeAll, afterAll } from "@jest/globals";
 import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../src/database";
+import { createDatabase } from "../../src/database";
 
 
 export class Article {
@@ -30,6 +30,7 @@ export class Article {
 const db = createDatabase({
     createDatabase: true,
     models: { Article },
+    logging: false,
     storage: ":memory:"
 })
 

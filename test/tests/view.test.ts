@@ -1,7 +1,7 @@
 
 import { afterAll, beforeAll } from "@jest/globals";
 import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../src/database";
+import { createDatabase } from "../../src/database";
 
 
 class A {
@@ -26,7 +26,7 @@ const db = createDatabase({
         test2: { a: "B", b: "B" }
     },
     storage: ":memory:",
-    logging: console.log,
+    logging: false,
 })
 
 beforeAll(async () => {

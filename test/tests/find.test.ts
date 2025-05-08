@@ -1,9 +1,9 @@
 import { beforeAll, afterAll, expect, test } from "@jest/globals";
 import { isStatusOk } from "s-api";
-import { createDatabase } from "../src/database";
-import { testRows, tests } from "./find.params";
-import { TestModel } from "./testModel";
-import { BaseError } from "../../common";
+import { createDatabase } from "../../src/database";
+import { testRows, tests } from "../params/find.params";
+import { TestModel } from "./../testModel";
+import { BaseError } from "../../../common";
 
 const pgConfig = {
     user: "postgres",
@@ -12,7 +12,7 @@ const pgConfig = {
     port: 5432,
 }
 const dbName = "test";
-const db = createDatabase({ ...pgConfig, database: dbName, models: { TestModel } });
+const db = createDatabase({ ...pgConfig, database: dbName, logging: false, models: { TestModel } });
 beforeAll(async () => {
     await db.connect()
     await db.sync();

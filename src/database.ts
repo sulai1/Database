@@ -136,6 +136,7 @@ export class DefaultDatabase<
     Views extends Record<string, Record<string, keyof Models>> = {}
 > implements Database<Models, Views> {
 
+    private client?: Client;
     private sequelize?: Sequelize;
     readonly migrator: Migrator;
     tables = {} as { [K in keyof Models]: CRUDModule<InstanceType<Models[K]>> };
@@ -154,18 +155,18 @@ export class DefaultDatabase<
     async connect() {
         if (isPostgresOptions(this.options)) {
             try {
-                const client = new Client({
+                this.client = new Client({
                     user: this.options.user,
                     password: this.options.password,
                     host: this.options.host,
                     port: this.options.port,
                 })
-                await client.connect();
-                await client.query('CREATE DATABASE ' + this.options.database);
-                await client.end();
+                await this.client.connect();
+                await this.client.query('CREATE DATABASE ' + this.options.database);
+                await this.client.end();
             } catch (error) {
                 if ("code" in (error as any) && (error as any).code === "42P04") {
-                    console.info("Database '" + this.options.database + "' already exists, skipping creation");
+                    this.sequelize?.log("Database '" + this.options.database + "' already exists, skipping creation");
                 }
                 else {
                     throw error;
@@ -208,6 +209,7 @@ export class DefaultDatabase<
 
     async close() {
         await this.sequelize?.close();
+        await this.client?.end();
         return;
     }
     async sync() {

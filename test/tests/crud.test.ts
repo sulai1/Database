@@ -1,6 +1,6 @@
 import { beforeAll, test } from "@jest/globals";
 import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../src/database";
+import { createDatabase } from "../../src/database";
 
 class CRUDModel {
     @Column({ dataType: "INTEGER", primaryKey: true, autoIncrement: true })
@@ -21,6 +21,7 @@ const db = createDatabase({
     models: { CRUDModel },
     logging: false,
     storage: ":memory:",
+    database: "crud_test",
 });
 beforeAll(async () => {
     await db.connect();
