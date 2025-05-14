@@ -21,7 +21,7 @@ const operatorLookup: { [key in Comparator]: any } = {
 export class SequelizeQueryInterface<M extends { [key: string]: {} } = {}> implements QueryInterface {
     private queryInterface: AbstractQueryInterface;
     constructor(private sequelize: Sequelize) {
-        this.queryInterface = sequelize.getQueryInterface()
+        this.queryInterface = sequelize.queryInterface;
     }
 
     async query<T extends {}>(sql: string, options: {

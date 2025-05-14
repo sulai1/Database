@@ -93,8 +93,7 @@ export default class DefaultDatabase<
                 for (const modelKey in view) {
                     models[modelKey] = this.models[modelKey];
                 }
-                const modelStatic = defineView(viewName, models, this.sequelize);
-                this.views[viewName] = createJoinModel(models, modelStatic, this.sequelize) as FilterModule<any>;
+                this.views[viewName] = createJoinModel(viewName, models, this.sequelize) as FilterModule<any>;
             }
         }
     }
@@ -102,17 +101,17 @@ export default class DefaultDatabase<
         [key: string]: keyof Models
     }>(
         name: string, models: M
-    ): FilterModule<Flatten<{ [P in keyof M]: Models[M[P]] }>> {
+    ): FilterModule<Flatten<{ [P in keyof M]: Models[M[P]] }, "_">> {
         if (!this.sequelize) throw new Error("Database not connected");
 
         const modelStatics = {} as { [P in keyof Models]: ModelStatic; };
         for (const alias in models) {
             const key = models[alias];
             const model = this.models[key];
-            modelStatics[key] = model;
+            modelStatics[alias] = model;
         }
-        const module = createJoinModel(this.models, defineView(name, modelStatics, this.sequelize), this.sequelize!);
-        throw new Error("join not implemented")
+        const module = createJoinModel(name, modelStatics, this.sequelize);
+        return module
     }
 
     async close() {

@@ -15,12 +15,6 @@
   },
   "include": [
     "src/**/*.ts",
-    "test/**/*.ts",
     "index.ts"
   ],
-  "exclude": [
-    "dist/**/*.d.ts",
-    "dist/**/*.js",
-    "node_modules"
-  ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "s-database",
   "version": "0.0.1",
-  "main": "dist/index.js",
+  "main": "index.ts",
   "types": "dist/index.d.ts",
   "author": "",
   "license": "ISC",
@@ -18,10 +18,10 @@
   "dependencies": {
     "@sequelize/postgres": "7.0.0-alpha.43",
     "@sequelize/sqlite3": "7.0.0-alpha.43",
-    "s-common": "1.0.2",
+    "s-common": "1.0.3",
     "pg": "^8.13.3",
     "reflect-metadata": "^0.2.2",
-    "s-api": "0.0.3",
+    "s-api": "0.0.2",
     "zod": "^3.24.1"
   },
   "devDependencies": {

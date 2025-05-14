@@ -28,14 +28,16 @@ export type Database<
         [key: string]: keyof Models
     }>(
         name: string, models: M
-    ): FilterModule<Flatten<{ [P in keyof M]: Models[M[P]] }>>;
+    ): FilterModule<Flatten<{ [P in keyof M]: Models[M[P]] }, "_">>;
 }
 export function defineModel(modelName: string, model: new () => object, sequelize: Sequelize) {
     const attributes: ModelAttributes = {};
     const attributeMeta = Reflect.getMetadata('design:attributes', model.prototype);
+    let hasPrimaryKey = false;
     for (const key of attributeMeta) {
         const metadata = Reflect.getMetadata('design:options', model.prototype, key);
         const attributeOptions: AttributeOptions = metadata;
+        hasPrimaryKey = hasPrimaryKey || (attributeOptions.primaryKey ?? false);
         switch (metadata.dataType) {
             case "CHAR":
                 if (sequelize.dialect instanceof PostgresDialect) {
@@ -75,6 +77,7 @@ export function defineModel(modelName: string, model: new () => object, sequeliz
     const modelStatic = sequelize.define(modelName, attributes, {
         createdAt: false,
         updatedAt: false,
+        noPrimaryKey: true,
     });
     return modelStatic;
 }
@@ -99,6 +102,7 @@ export function defineView<T extends {}>(modelName: string,
         updatedAt: false,
         noPrimaryKey: true,
     });
+    modelStatic.removeAttribute("id");
     return modelStatic;
 }
 

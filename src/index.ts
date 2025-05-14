@@ -19,9 +19,5 @@ export function createDatabase<
         [P in keyof Views]: FilterModule<Views[P]>;
     };
 } & ConnectionOptions): Database<Models> {
-    return new DefaultDatabase<Models, Views>({
-        createDatabase: options?.createDatabase,
-        models: options?.models ?? {} as any,
-        views: options?.views ?? {} as any,
-    });
+    return new DefaultDatabase<Models, Views>(options);
 }

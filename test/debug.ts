@@ -2,7 +2,6 @@ import "reflect-metadata";
 import { Column } from "s-api";
 import { createDatabase } from "..";
 
-
 class A {
     @Column({ dataType: "STRING" })
     declare a: string
