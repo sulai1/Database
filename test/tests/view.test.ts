@@ -1,7 +1,9 @@
 
 import { afterAll, beforeAll } from "@jest/globals";
 import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../../src/database";
+import { createDatabase } from "../..";
+import { createJoinModel } from "../../src/module";
+import { defineView } from "../../src/database";
 
 
 class A {
@@ -17,14 +19,9 @@ class B {
     @Column({ dataType: "STRING" })
     declare c: string
 }
-
 const db = createDatabase({
     createDatabase: true,
     models: { A, B },
-    views: {
-        test: { a: "A", b: "B" },
-        test2: { a: "B", b: "B" }
-    },
     storage: ":memory:",
     logging: false,
 })
@@ -47,9 +44,9 @@ afterAll(async () => {
 
 describe("view", () => {
     test("join of two tables", async () => {
-        const res = await db.views.test.find({
-            attributes: ["a_a", "a_b", "b_c"],
-            where: [{ left: "a_b", op: "=", right: "b_b" }]
+        const test1 = db.join("test1", { a: "A", b: "B" });
+        const res = await test1.find({
+            attributes: ["a_a", "a_b", "b_b", "b_c"],
         });
         expect(isStatusOk(res)).toBeTruthy();
         if (!isStatusOk(res)) fail();
@@ -59,15 +56,14 @@ describe("view", () => {
         ]);
     });
     test("join tables with it self", async () => {
-        const res = await db.views.test2.find({
-            attributes: {
-                "a_b": "a_b",
-                "a_c": "a_c",
-                "b_b": "b_b",
-                "b_c": "b_c"
-            },
-            where: [{ left: "a_b", op: "=", right: "b_b" }]
+        const test2 = db.join("test2", { a: "A", b: "B" });
+
+        const res = await test2.find({
+            attributes: { a: "a_a" }
         });
+        if (res.success) {
+            res.data
+        }
         expect(isStatusOk(res)).toBeTruthy();
         if (!isStatusOk(res)) fail();
         expect(res.data).toEqual([

@@ -1,7 +1,7 @@
 
 import { beforeAll, afterAll } from "@jest/globals";
 import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../../src/database";
+import { createDatabase } from "../..";
 
 
 export class Article {

@@ -92,18 +92,3 @@ export const PostgresToJsTypeMap: { [key in DataTypes]: string } = {
     [DataTypes.TSTZRANGE]: 'string',
     [DataTypes.DATERANGE]: 'string'
 };
-
-export function Column(type: DataTypes, options: {
-    primaryKey?: boolean,
-    autoIncrement?: boolean,
-    unique?: boolean,
-    allowNull?: boolean,
-    defaultValue?: any
-    length?: number
-    precision?: number
-} = {}) {
-    return function (target: any, propertyKey: string) {
-        Reflect.defineMetadata('design:type', type, target, propertyKey);
-        Reflect.defineMetadata('design:options', options, target, propertyKey);
-    };
-}

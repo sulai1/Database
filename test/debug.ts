@@ -15,7 +15,6 @@ class B {
 
 const db = createDatabase({
     models: { A, B },
-    views: { test: { a: "A", b: "B" } },
     logging: false,
     storage: ":memory:",
 });
@@ -23,7 +22,6 @@ const db = createDatabase({
 async function main() {
     await db.connect();
     await db.sync();
-    await db.views.test.find({ where: [{ op: "=", left: "a_a", right: { value: "a" } }] })
 }
 
 main().then(() => console.log("done")).catch(console.error);

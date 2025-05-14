@@ -1,9 +1,9 @@
 import { beforeAll, afterAll, expect, test } from "@jest/globals";
 import { isStatusOk } from "s-api";
-import { createDatabase } from "../../src/database";
 import { testRows, tests } from "../params/find.params";
 import { TestModel } from "./../testModel";
 import { BaseError } from "../../../common";
+import { createDatabase } from "../..";
 
 const pgConfig = {
     user: "postgres",

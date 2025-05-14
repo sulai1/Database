@@ -1,6 +1,6 @@
 import { beforeAll, test } from "@jest/globals";
 import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../../src/database";
+import { createDatabase } from "../..";
 
 class CRUDModel {
     @Column({ dataType: "INTEGER", primaryKey: true, autoIncrement: true })

@@ -1,18 +1,16 @@
 import { beforeAll, expect } from "@jest/globals";
-import { Column, isStatusOk } from "s-api";
+import { isStatusOk } from "s-api";
 import { BaseError } from "../../../common";
-import { createDatabase } from "../../src/database";
 import { SubSelectModel, testRows } from "../params/subselect.params";
+import { createDatabase } from "../..";
 
-const pgConfig = {
-    user: "postgres",
-    host: "localhost",
-    password: "sbg631587",
-    port: 5432,
-}
+const db = createDatabase({
+    storage: ":memory:", // Use in-memory SQLite for testing
+    database: "subselect_test",
+    models: { SubSelectModel },
+    logging: false
+});
 
-const dbName = "test";
-const db = createDatabase({ ...pgConfig, database: dbName, models: { SubSelectModel }, logging: false });
 beforeAll(async () => {
     await db.connect()
     await db.sync();
@@ -31,7 +29,7 @@ afterAll(async () => {
 
 
 describe("Subselect", () => {
-    test("Should return correct type", async () => {
+    test("Should use subselect in attributes", async () => {
         const res = await db.tables.SubSelectModel.find({
             attributes: {
                 c: { aggregate: "count", column: "name" },

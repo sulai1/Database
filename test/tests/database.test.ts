@@ -1,8 +1,8 @@
 import { isStatusOk } from "s-api";
-import { createDatabase } from "../../src/database";
 
 
 import { Column } from 's-api';
+import { createDatabase } from "../..";
 
 export class DatabaseTestModel {
 

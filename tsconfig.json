@@ -19,7 +19,8 @@
     "index.ts"
   ],
   "exclude": [
-    "dist",
+    "dist/**/*.d.ts",
+    "dist/**/*.js",
     "node_modules"
   ]
 }
