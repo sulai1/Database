@@ -13,22 +13,32 @@ import { Migrator } from "./migrate";
  */
 export type ExtendedType<T, K extends string, G> = { [P in (K | keyof T)]: P extends keyof T ? T[P] : G };
 
+export type FilterModulesOfDatabse<Views extends Record<string, {}>, Models extends Record<string, {}>> = {
+    [K in ((keyof Views) | (keyof Models))]: K extends keyof Views
+    ? FilterModule<Views[K]>
+    : K extends keyof Models
+    ? FilterModule<Models[K]>
+    : never;
+};
+
 export type Database<
-    Models extends Record<string, {}> = {},
+    Tables extends Record<string, {}> = {},
+    Views extends Record<string, {}> = {}
 > = {
     tables: {
-        [K in keyof Models]: CRUDModule<Models[K]>;
+        [K in keyof Tables]: CRUDModule<Tables[K]>;
     };
+    views: { [K in keyof (Tables & Views)]: FilterModule<(Tables & Views)[K]>; };
     migrator: Migrator;
     connect: () => Promise<void>;
     close: () => Promise<void>;
     query: (sql: string, options?: { bind?: Record<string, unknown> | unknown[] }) => Promise<any>;
     sync: () => Promise<void>;
-    join<M extends {
-        [key: string]: keyof Models
+    join<V extends {
+        [key: string]: keyof (Tables & Views);
     }>(
-        name: string, models: M
-    ): FilterModule<Flatten<{ [P in keyof M]: Models[M[P]] }, "_">>;
+        name: string, views: V
+    ): FilterModule<Flatten<{ [P in keyof V]: (Tables & Views)[V[P]] }, "_">>;
 }
 export function defineModel(modelName: string, model: new () => object, sequelize: Sequelize) {
     const attributes: ModelAttributes = {};

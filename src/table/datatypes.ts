@@ -1,94 +1,82 @@
+
+import { DataType, DataTypes as SequelizeDataTypes } from '@sequelize/core';
+
 export enum DataTypes {
-    SMALLINT = 'SMALLINT',
     INTEGER = 'INTEGER',
-    BIGINT = 'BIGINT',
-    DECIMAL = 'DECIMAL',
     NUMERIC = 'NUMERIC',
     REAL = 'REAL',
-    DOUBLE_PRECISION = 'DOUBLE PRECISION',
-    SMALLSERIAL = 'SMALLSERIAL',
-    SERIAL = 'SERIAL',
-    BIGSERIAL = 'BIGSERIAL',
-    MONEY = 'MONEY',
     CHAR = 'CHAR',
-    VARCHAR = 'VARCHAR',
     TEXT = 'TEXT',
-    BYTEA = 'BYTEA',
     TIMESTAMP = 'TIMESTAMP',
     DATE = 'DATE',
     TIME = 'TIME',
-    INTERVAL = 'INTERVAL',
     BOOLEAN = 'BOOLEAN',
-    POINT = 'POINT',
-    LINE = 'LINE',
-    LSEG = 'LSEG',
-    BOX = 'BOX',
-    PATH = 'PATH',
-    POLYGON = 'POLYGON',
-    CIRCLE = 'CIRCLE',
-    CIDR = 'CIDR',
-    INET = 'INET',
-    MACADDR = 'MACADDR',
-    MACADDR8 = 'MACADDR8',
-    BIT = 'BIT',
-    VARBIT = 'VARBIT',
-    TSVECTOR = 'TSVECTOR',
-    TSQUERY = 'TSQUERY',
     UUID = 'UUID',
-    XML = 'XML',
     JSON = 'JSON',
-    JSONB = 'JSONB',
-    INT4RANGE = 'INT4RANGE',
-    INT8RANGE = 'INT8RANGE',
-    NUMRANGE = 'NUMRANGE',
-    TSRANGE = 'TSRANGE',
-    TSTZRANGE = 'TSTZRANGE',
-    DATERANGE = 'DATERANGE'
 }
-export const PostgresToJsTypeMap: { [key in DataTypes]: string } = {
-    [DataTypes.SMALLINT]: 'number',
+export const DataTypeToJSType: { [key in DataTypes]: string } = {
     [DataTypes.INTEGER]: 'number',
-    [DataTypes.BIGINT]: 'number',
-    [DataTypes.DECIMAL]: 'number',
     [DataTypes.NUMERIC]: 'number',
     [DataTypes.REAL]: 'number',
-    [DataTypes.DOUBLE_PRECISION]: 'number',
-    [DataTypes.SMALLSERIAL]: 'number',
-    [DataTypes.SERIAL]: 'number',
-    [DataTypes.BIGSERIAL]: 'number',
-    [DataTypes.MONEY]: 'number',
     [DataTypes.CHAR]: 'string',
-    [DataTypes.VARCHAR]: 'string',
     [DataTypes.TEXT]: 'string',
-    [DataTypes.BYTEA]: 'Buffer',
-    [DataTypes.TIMESTAMP]: 'Date',
-    [DataTypes.DATE]: 'Date',
+    [DataTypes.TIMESTAMP]: 'string',
+    [DataTypes.DATE]: 'string',
     [DataTypes.TIME]: 'string',
-    [DataTypes.INTERVAL]: 'string',
     [DataTypes.BOOLEAN]: 'boolean',
-    [DataTypes.POINT]: 'string',
-    [DataTypes.LINE]: 'string',
-    [DataTypes.LSEG]: 'string',
-    [DataTypes.BOX]: 'string',
-    [DataTypes.PATH]: 'string',
-    [DataTypes.POLYGON]: 'string',
-    [DataTypes.CIRCLE]: 'string',
-    [DataTypes.CIDR]: 'string',
-    [DataTypes.INET]: 'string',
-    [DataTypes.MACADDR]: 'string',
-    [DataTypes.MACADDR8]: 'string',
-    [DataTypes.BIT]: 'string',
-    [DataTypes.VARBIT]: 'string',
-    [DataTypes.TSVECTOR]: 'string',
-    [DataTypes.TSQUERY]: 'string',
     [DataTypes.UUID]: 'string',
-    [DataTypes.XML]: 'string',
-    [DataTypes.JSON]: 'object',
-    [DataTypes.JSONB]: 'object',
-    [DataTypes.INT4RANGE]: 'string',
-    [DataTypes.INT8RANGE]: 'string',
-    [DataTypes.NUMRANGE]: 'string',
-    [DataTypes.TSRANGE]: 'string',
-    [DataTypes.TSTZRANGE]: 'string',
-    [DataTypes.DATERANGE]: 'string'
+    [DataTypes.JSON]: 'object'
 };
+
+
+export const DataTypeToSequelizeType = {
+    [DataTypes.INTEGER]: SequelizeDataTypes.INTEGER,
+    [DataTypes.NUMERIC]: SequelizeDataTypes.DECIMAL,
+    [DataTypes.REAL]: SequelizeDataTypes.REAL,
+    [DataTypes.CHAR]: SequelizeDataTypes.CHAR,
+    [DataTypes.TEXT]: SequelizeDataTypes.TEXT,
+    [DataTypes.TIMESTAMP]: SequelizeDataTypes.DATE,
+    [DataTypes.DATE]: SequelizeDataTypes.DATE,
+    [DataTypes.TIME]: SequelizeDataTypes.TIME,
+    [DataTypes.BOOLEAN]: SequelizeDataTypes.BOOLEAN,
+    [DataTypes.UUID]: SequelizeDataTypes.UUID,
+    [DataTypes.JSON]: SequelizeDataTypes.JSON
+};
+
+export function columnDesc(type: DataTypes, options: {
+    primaryKey?: boolean,
+    autoIncrement?: boolean,
+    unique?: boolean,
+    allowNull?: boolean,
+    defaultValue?: any,
+    length?: number,
+    precision?: number
+}): DataType {
+    switch (type) {
+        case DataTypes.INTEGER:
+            return SequelizeDataTypes.INTEGER(options);
+        case DataTypes.NUMERIC:
+            return SequelizeDataTypes.DECIMAL(options);
+        case DataTypes.REAL:
+            return SequelizeDataTypes.REAL(options);
+        case DataTypes.CHAR:
+            return SequelizeDataTypes.CHAR(options);
+        case DataTypes.TEXT:
+            return SequelizeDataTypes.STRING(options);
+        case DataTypes.TIMESTAMP:
+            return SequelizeDataTypes.DATE(options);
+        case DataTypes.DATE:
+            return SequelizeDataTypes.DATE(options);
+        case DataTypes.TIME:
+            return SequelizeDataTypes.TIME(options);
+        case DataTypes.BOOLEAN:
+            return SequelizeDataTypes.BOOLEAN();
+        case DataTypes.UUID:
+            return SequelizeDataTypes.UUID({ version: 4 });
+        case DataTypes.JSON:
+            return SequelizeDataTypes.JSON();
+        default:
+            throw new Error(`Unsupported data type: ${type}`);
+    }
+
+}

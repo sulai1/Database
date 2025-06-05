@@ -1,7 +1,7 @@
 
 import { afterAll, beforeAll } from "@jest/globals";
-import { Column, isStatusOk } from "s-api";
-import { createDatabase } from "../..";
+import { Column } from "s-api";
+import { createDatabase } from "../../src";
 
 
 class A {
@@ -17,18 +17,37 @@ class B {
     @Column({ dataType: "STRING" })
     declare c: string
 }
+
+class V {
+    @Column({ dataType: "STRING" })
+    declare a: string
+    @Column({ dataType: "INTEGER" })
+    declare b: number
+    @Column({ dataType: "STRING" })
+    declare c: string
+}
+
 const db = createDatabase({
     createDatabase: true,
     models: { A, B },
+    views: {
+        V: {
+            model: V,
+            from: `(
+            select "As".a as a, "As".b as b, "Bs".c as c
+            FROM "As" JOIN "Bs" ON "As".b = "Bs".b
+)`
+        }
+    },
     storage: ":memory:",
-    logging: false,
+    logging: console.log,
 })
 
 beforeAll(async () => {
     await db.connect();
     await db.sync();
     await db.tables.A.create([{ a: "a1", b: 1 }]);
-    await db.tables.B.create([{ b: 1, c: "c1" }]);
+    await db.tables.B.create([{ b: 1, c: "a1" }]);
 
     await db.tables.A.create([{ a: "a2", b: 2 }]);
     await db.tables.B.create([{ b: 2, c: "c2" }]);
@@ -41,33 +60,26 @@ afterAll(async () => {
 });
 
 describe("view", () => {
-    test("join of two tables", async () => {
-        const test1 = db.join("test1", { a: "A", b: "B" });
-        const res = await test1.find({
-            attributes: ["a_a", "a_b", "b_c"],
-            where: [{ left: "a_b", op: "=", right: "b_b" }],
-        });
-        expect(isStatusOk(res)).toBeTruthy();
-        if (!isStatusOk(res)) fail();
-        expect(res.data).toEqual([
-            { "a_a": "a1", "a_b": 1, "b_c": "c1" },
-            { "a_a": "a2", "a_b": 2, "b_c": "c2" }
-        ]);
+    test("view of two tables", async () => {
+        const res = await db.views.V.find({
+            attributes: ["a", "b", "c"],
+            where: [{ left: "a", op: "=", right: "c" }],
+        })
+        if (!res.success) fail();
+        expect(res.data).toHaveLength(1);
+        expect(res.data[0]).toEqual({ a: "a1", b: 1, c: "a1" });
     });
-    test("join tables with it self", async () => {
-        const test2 = db.join("test2", { a: "B", b: "B" });
 
-        const res = await test2.find({
-            where: [{ left: "a_b", op: "=", right: "b_b" }],
+    test("join of view and table", async () => {
+        const module = db.join("join", { v: "V", a: "A" })
+        const res = await module.find({
+            attributes: ["v_a", "v_b", "v_c", "a_a"],
+            where: [{ left: "v_a", op: "=", right: "a_a" }],
+
         });
-        if (res.success) {
-            res.data
-        }
-        expect(isStatusOk(res)).toBeTruthy();
-        if (!isStatusOk(res)) fail();
-        expect(res.data).toEqual([
-            { "a_c": "c1", "a_b": 1, "b_c": "c1", "b_b": 1 },
-            { "a_c": "c2", "a_b": 2, "b_c": "c2", "b_b": 2 }
-        ]);
+        if (!res.success) fail();
+        expect(res.data).toHaveLength(2);
+        expect(res.data[0]).toEqual({ v_a: "a1", v_b: 1, v_c: "a1", a_a: "a1" });
+        expect(res.data[1]).toEqual({ v_a: "a2", v_b: 2, v_c: "c2", a_a: "a2" });
     });
 });

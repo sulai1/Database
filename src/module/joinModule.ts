@@ -20,7 +20,7 @@ export function createJoinModel<
     T extends { [key: string]: { [key: string]: {} } }
 >(
     name: string,
-    models: { [P in keyof T]: ModelStatic<Model<T[P]>> },
+    modelOptions: { [P in keyof T]: { model: ModelStatic<Model<T[P]>>, from?: string } },
     sequelize: Sequelize,
 ): FilterModule<Flatten<T, "_">> {
     const queryInterface = new SequelizeQueryInterface(sequelize);
@@ -31,22 +31,31 @@ export function createJoinModel<
         ): Promise<FilteredResult<Flatten<T, "_">, S>> {
             let q: string = "";
             let b: Bind = {};
+            let models = {} as { [K in keyof T]: ModelStatic<Model<T[K]>> };
+            for (const key in modelOptions) {
+                const modelOption = modelOptions[key];
+                models[key] = modelOption.model;
+            }
             try {
                 const model = createJoinType(name, models, sequelize);
                 const { query, bind } = queryInterface.selectQuery<Flatten<T, "_">, S, Flatten<T, "_">>(model, sequelize, req);
                 q = query;
                 b = bind;
                 const tables: [string, string][] = []
-                for (const key in models) {
-                    const m = models[key];
+                for (const key in modelOptions) {
+                    const m = modelOptions[key].model;
                     const attributes = m.getAttributes();
                     for (const attr in attributes) {
                         q = q.replace(new RegExp(`${quote}${key}_${attr}${quote}`, 'g'), `${quote}${key}${quote}.${quote}${attr}${quote}`);
                         q = q.replace(new RegExp(`AS ${quote}${key}${quote}.${quote}${attr}${quote}`, 'g'), `AS ${quote}${key}_${attr}${quote}`);
                     }
-                    tables.push([key, m.table.tableName]);
+                    if (modelOptions[key].from) {
+                        tables.push([key, modelOptions[key].from]);
+                    } else {
+                        tables.push([key, `${quote}${m.table.tableName}${quote}`]);
+                    }
                 }
-                const from = tables.map(([alias, table]) => `${quote}${table}${quote} as ${quote}${alias}${quote}`).join(", ");
+                const from = tables.map(([alias, table]) => `${table} as ${quote}${alias}${quote}`).join(", ");
                 q = q.replace(`FROM ${quote}${model.table.tableName}${quote}`, "FROM " + from);
                 q = q.replace(new RegExp(`${quote}${model.table.tableName}${quote}.`, 'g'), "");
 

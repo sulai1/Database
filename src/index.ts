@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { FilterModule } from 's-api';
 import { Constructor } from 's-common';
 import { ConnectionOptions } from './connectionOptions';
 import { Database } from './database';
@@ -8,16 +7,19 @@ export { Database } from "./database";
 
 
 export function createDatabase<
-    Models extends Record<string, object>,
-    Views extends Record<string, object>
+    Tables extends Record<string, object>,
+    Views extends Record<string, object> = {}
 >(options?: {
     createDatabase?: boolean;
     models: {
-        [P in keyof Models]: Constructor<Models[P]>;
+        [P in keyof Tables]: Constructor<Tables[P]>;
     };
     views?: {
-        [P in keyof Views]: FilterModule<Views[P]>;
+        [P in keyof (Views)]: {
+            model: Constructor<(Views)[P]>,
+            from: string
+        };
     };
-} & ConnectionOptions): Database<Models> {
-    return new DefaultDatabase<Models, Views>(options);
+} & ConnectionOptions): Database<Tables, Views> {
+    return new DefaultDatabase<Tables, Views>(options);
 }

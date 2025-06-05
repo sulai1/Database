@@ -1,6 +1,5 @@
 import { DataTypes } from "./datatypes";
-
-export function Column(type: DataTypes, options: {
+export type ColumnOptions = {
     primaryKey?: boolean,
     autoIncrement?: boolean,
     unique?: boolean,
@@ -8,7 +7,8 @@ export function Column(type: DataTypes, options: {
     defaultValue?: any
     length?: number
     precision?: number
-} = {}) {
+}
+export function Column(type: DataTypes, options: ColumnOptions = {}) {
     return function (target: any, propertyKey: string) {
         Reflect.defineMetadata('design:type', type, target, propertyKey);
         Reflect.defineMetadata('design:options', options, target, propertyKey);
