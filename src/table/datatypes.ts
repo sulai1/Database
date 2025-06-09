@@ -1,49 +1,53 @@
 
-import { DataType, DataTypes as SequelizeDataTypes } from '@sequelize/core';
+import { DataType as SequelizeDataType, DataTypes as SequelizeDataTypes } from '@sequelize/core';
+import { DataType } from 's-api';
 
-export enum DataTypes {
-    INTEGER = 'INTEGER',
-    NUMERIC = 'NUMERIC',
-    REAL = 'REAL',
-    CHAR = 'CHAR',
-    TEXT = 'TEXT',
-    TIMESTAMP = 'TIMESTAMP',
-    DATE = 'DATE',
-    TIME = 'TIME',
-    BOOLEAN = 'BOOLEAN',
-    UUID = 'UUID',
-    JSON = 'JSON',
+export const DataTypeToJSType: Record<DataType, "number" | "string" | "boolean" | "object" | "date"> = {
+    "INTEGER": 'number',
+    "NUMERIC": 'number',
+    "DOUBLE": 'number',
+    "CHAR": 'string',
+    "STRING": 'string',
+    "DATETIME": 'date',
+    "DATE": 'string',
+    "TIME": 'string',
+    "BOOLEAN": 'boolean',
+    "JSON": 'object'
+};
+
+export function getSequelizeDataType<Dialect extends "postgres" | "sqlite3" | Record<DataType, SequelizeDataType>>(dialect: Dialect, type: DataType): SequelizeDataType {
+    if (typeof dialect === 'object') {
+        return DataTypeToSequelizeType[type] || SequelizeDataTypes.STRING;
+    }
+    switch (dialect) {
+        case "postgres":
+            return DataTypeToSequelizeType[type] || SequelizeDataTypes.STRING;
+        case "sqlite3":
+            if (type === "NUMERIC") {
+                return SequelizeDataTypes.REAL;
+            } else if (type === "CHAR") {
+                return SequelizeDataTypes.STRING(1);
+            }
+            return DataTypeToSequelizeType[type] || SequelizeDataTypes.STRING;
+        default:
+            throw new Error(`Unsupported dialect: ${dialect}`);
+    }
 }
-export const DataTypeToJSType: { [key in DataTypes]: string } = {
-    [DataTypes.INTEGER]: 'number',
-    [DataTypes.NUMERIC]: 'number',
-    [DataTypes.REAL]: 'number',
-    [DataTypes.CHAR]: 'string',
-    [DataTypes.TEXT]: 'string',
-    [DataTypes.TIMESTAMP]: 'string',
-    [DataTypes.DATE]: 'string',
-    [DataTypes.TIME]: 'string',
-    [DataTypes.BOOLEAN]: 'boolean',
-    [DataTypes.UUID]: 'string',
-    [DataTypes.JSON]: 'object'
+
+const DataTypeToSequelizeType: Record<DataType, SequelizeDataType> = {
+    "INTEGER": SequelizeDataTypes.INTEGER,
+    "NUMERIC": SequelizeDataTypes.DECIMAL,
+    "DOUBLE": SequelizeDataTypes.REAL,
+    "CHAR": SequelizeDataTypes.CHAR,
+    "STRING": SequelizeDataTypes.TEXT,
+    "DATETIME": SequelizeDataTypes.DATE,
+    "DATE": SequelizeDataTypes.DATE,
+    "TIME": SequelizeDataTypes.TIME,
+    "BOOLEAN": SequelizeDataTypes.BOOLEAN,
+    "JSON": SequelizeDataTypes.JSON
 };
 
-
-export const DataTypeToSequelizeType = {
-    [DataTypes.INTEGER]: SequelizeDataTypes.INTEGER,
-    [DataTypes.NUMERIC]: SequelizeDataTypes.DECIMAL,
-    [DataTypes.REAL]: SequelizeDataTypes.REAL,
-    [DataTypes.CHAR]: SequelizeDataTypes.CHAR,
-    [DataTypes.TEXT]: SequelizeDataTypes.TEXT,
-    [DataTypes.TIMESTAMP]: SequelizeDataTypes.DATE,
-    [DataTypes.DATE]: SequelizeDataTypes.DATE,
-    [DataTypes.TIME]: SequelizeDataTypes.TIME,
-    [DataTypes.BOOLEAN]: SequelizeDataTypes.BOOLEAN,
-    [DataTypes.UUID]: SequelizeDataTypes.UUID,
-    [DataTypes.JSON]: SequelizeDataTypes.JSON
-};
-
-export function columnDesc(type: DataTypes, options: {
+export function columnDesc(type: DataType, options: {
     primaryKey?: boolean,
     autoIncrement?: boolean,
     unique?: boolean,
@@ -51,29 +55,27 @@ export function columnDesc(type: DataTypes, options: {
     defaultValue?: any,
     length?: number,
     precision?: number
-}): DataType {
+}): SequelizeDataType {
     switch (type) {
-        case DataTypes.INTEGER:
+        case "INTEGER":
             return SequelizeDataTypes.INTEGER(options);
-        case DataTypes.NUMERIC:
-            return SequelizeDataTypes.DECIMAL(options);
-        case DataTypes.REAL:
+        case "NUMERIC":
             return SequelizeDataTypes.REAL(options);
-        case DataTypes.CHAR:
+        case "DOUBLE":
+            return SequelizeDataTypes.REAL(options);
+        case "CHAR":
             return SequelizeDataTypes.CHAR(options);
-        case DataTypes.TEXT:
+        case "STRING":
             return SequelizeDataTypes.STRING(options);
-        case DataTypes.TIMESTAMP:
+        case "DATETIME":
             return SequelizeDataTypes.DATE(options);
-        case DataTypes.DATE:
+        case "DATE":
             return SequelizeDataTypes.DATE(options);
-        case DataTypes.TIME:
+        case "TIME":
             return SequelizeDataTypes.TIME(options);
-        case DataTypes.BOOLEAN:
+        case "BOOLEAN":
             return SequelizeDataTypes.BOOLEAN();
-        case DataTypes.UUID:
-            return SequelizeDataTypes.UUID({ version: 4 });
-        case DataTypes.JSON:
+        case "JSON":
             return SequelizeDataTypes.JSON();
         default:
             throw new Error(`Unsupported data type: ${type}`);

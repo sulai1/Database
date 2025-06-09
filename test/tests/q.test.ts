@@ -5,7 +5,7 @@ import { createDatabase } from "../..";
 
 
 export class Article {
-    @Column({ dataType: "UUID", primaryKey: true, allowNull: false, defaultValue: () => crypto.randomUUID() })
+    @Column({ dataType: "STRING", primaryKey: true, allowNull: false, defaultValue: () => crypto.randomUUID() })
     declare id?: string;
     @Column({ dataType: "STRING", allowNull: false })
     declare title: string;

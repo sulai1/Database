@@ -37,7 +37,7 @@ const db = createDatabase({
             select "As".a as a, "As".b as b, "Bs".c as c
             FROM "As" JOIN "Bs" ON "As".b = "Bs".b
 )`
-        }
+        },
     },
     storage: ":memory:",
     logging: console.log,

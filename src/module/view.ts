@@ -1,11 +1,10 @@
-import Sequelize, { Model, ModelAttributes, ModelStatic, QueryTypes } from "@sequelize/core";
+import Sequelize, { Model, ModelStatic, QueryTypes } from "@sequelize/core";
 import { FilteredModel, FilteredResult, FilterModule, FilterRequest, SelectOptions } from "s-api";
 import { BaseError, Constructor, Maybe } from "s-common";
+import { defineModel } from "../database";
 import { DatabaseError } from "../databaseError";
 import { Bind } from "../query/bind";
 import { SequelizeQueryInterface } from "../query/sequelizeQueryInterface";
-import { columnDesc, ColumnOptions, DataTypes } from "../table";
-import { defineModel } from "../database";
 
 export class ViewModel<T extends object> implements FilterModule<T> {
     readonly modelStatic: ModelStatic<Model<T, T>>;

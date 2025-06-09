@@ -1,9 +1,8 @@
-import Sequelize, { AttributeOptions, DataTypes, Model, ModelAttributes, ModelStatic } from "@sequelize/core";
-import { PostgresDialect } from "@sequelize/postgres";
-import { SqliteDialect } from "@sequelize/sqlite3";
-import { CRUDModule, FilterModule } from "s-api";
+import Sequelize, { Model, ModelAttributes, ModelStatic } from "@sequelize/core";
+import { ColumnOptions, CRUDModule, DataType, FilterModule } from "s-api";
 import { Flatten } from "s-common";
 import { Migrator } from "./migrate";
+import { getSequelizeDataType } from "./table";
 
 /**
  * Creates a new type that is the same as T but with an additional property K of type G
@@ -45,44 +44,12 @@ export function defineModel(modelName: string, model: new () => object, sequeliz
     const attributeMeta = Reflect.getMetadata('design:attributes', model.prototype);
     let hasPrimaryKey = false;
     for (const key of attributeMeta) {
-        const metadata = Reflect.getMetadata('design:options', model.prototype, key);
-        const attributeOptions: AttributeOptions = metadata;
-        hasPrimaryKey = hasPrimaryKey || (attributeOptions.primaryKey ?? false);
-        switch (metadata.dataType) {
-            case "CHAR":
-                if (sequelize.dialect instanceof PostgresDialect) {
-                    attributeOptions.type = DataTypes.CHAR;
-                }
-                else if (sequelize.dialect instanceof SqliteDialect) {
-                    attributeOptions.type = DataTypes.STRING;
-                }
-                break;
-            case "STRING":
-                attributeOptions.type = DataTypes.STRING;
-                break;
-            case "INTEGER":
-                attributeOptions.type = DataTypes.INTEGER;
-                break;
-            case "DOUBLE":
-                attributeOptions.type = DataTypes.DOUBLE;
-                break;
-            case "NUMBER":
-                attributeOptions.type = DataTypes.DECIMAL;
-                break;
-            case "DATE":
-                attributeOptions.type = DataTypes.DATE;
-                break;
-            case "BOOLEAN":
-                attributeOptions.type = DataTypes.BOOLEAN;
-                break;
-            case "UUID":
-                attributeOptions.type = DataTypes.UUID;
-                break;
-            default:
-                attributeOptions.type = DataTypes.STRING;
-                break;
+        const { dataType, ...options } = Reflect.getMetadata('design:options', model.prototype, key) as ColumnOptions<DataType>;
+        hasPrimaryKey = hasPrimaryKey || (options.primaryKey ?? false);
+        attributes[key] = {
+            type: getSequelizeDataType(sequelize.dialect.name as "postgres" | "sqlite3", dataType),
+            ...options
         }
-        attributes[key] = attributeOptions;
     }
     const modelStatic = sequelize.define(modelName, attributes, {
         createdAt: false,

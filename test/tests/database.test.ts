@@ -2,7 +2,7 @@ import { isStatusOk } from "s-api";
 
 
 import { Column } from 's-api';
-import { createDatabase } from "../..";
+import { createDatabase } from "../../src";
 
 export class DatabaseTestModel {
 
@@ -15,10 +15,10 @@ export class DatabaseTestModel {
     @Column({ dataType: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
     declare createdAt?: string;
 
-    @Column({ dataType: "INTEGER", allowNull: false, precision: 0, defaultValue: () => 0 })
+    @Column({ dataType: "NUMERIC", allowNull: false, precision: 0, defaultValue: () => 0 })
     declare sort?: number;
 
-    @Column({ dataType: "STRING", length: 16, allowNull: true })
+    @Column({ dataType: "JSON", length: 16, allowNull: true })
     declare type?: string | null;
 }
 
