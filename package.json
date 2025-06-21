@@ -21,7 +21,7 @@
     "s-common": "1.0.3",
     "pg": "^8.13.3",
     "reflect-metadata": "^0.2.2",
-    "s-api": "^0.0.3",
+    "s-api": "^0.0.6",
     "zod": "^3.24.1"
   },
   "devDependencies": {

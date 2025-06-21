@@ -180,13 +180,13 @@ export class SequelizeQueryInterface<M extends { [key: string]: {} } = {}> imple
 
     selectQuery<
         T extends {},
-        S extends SelectOptions<T> = undefined,
+        A extends object = T,
         C extends Partial<T> = T,
         M extends ModelStatic<Model<T, C>> = ModelStatic<Model<T, C>>
     >(
         model: M,
         sequelize: Sequelize,
-        req: FilterRequest<T, S>,
+        req: FilterRequest<T, A>,
     ): { query: string, bind: Bind } {
         let bind = {};
         const where = req?.where ? { [Op.and]: this.getWhere<T, C>(model, req.where, bind, {}) } : {};

@@ -3,7 +3,6 @@ import { afterAll, beforeAll } from "@jest/globals";
 import { Column } from "s-api";
 import { createDatabase } from "../../src";
 
-
 class A {
     @Column({ dataType: "STRING" })
     declare a: string
@@ -34,8 +33,8 @@ const db = createDatabase({
         V: {
             model: V,
             from: `(
-            select "As".a as a, "As".b as b, "Bs".c as c
-            FROM "As" JOIN "Bs" ON "As".b = "Bs".b
+            select "A".a as a, "A".b as b, "B".c as c
+            FROM "A" JOIN "B" ON "A".b = "B".b
 )`
         },
     },
@@ -65,7 +64,8 @@ describe("view", () => {
             attributes: ["a", "b", "c"],
             where: [{ left: "a", op: "=", right: "c" }],
         })
-        if (!res.success) fail();
+        if (!res.success)
+            throw new Error(res.error.message);
         expect(res.data).toHaveLength(1);
         expect(res.data[0]).toEqual({ a: "a1", b: 1, c: "a1" });
     });
@@ -77,7 +77,8 @@ describe("view", () => {
             where: [{ left: "v_a", op: "=", right: "a_a" }],
 
         });
-        if (!res.success) fail();
+        if (!res.success)
+            throw new Error(res.error.message);
         expect(res.data).toHaveLength(2);
         expect(res.data[0]).toEqual({ v_a: "a1", v_b: 1, v_c: "a1", a_a: "a1" });
         expect(res.data[1]).toEqual({ v_a: "a2", v_b: 2, v_c: "c2", a_a: "a2" });

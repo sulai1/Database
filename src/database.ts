@@ -42,6 +42,7 @@ export type Database<
 export function defineModel(modelName: string, model: new () => object, sequelize: Sequelize) {
     const attributes: ModelAttributes = {};
     const attributeMeta = Reflect.getMetadata('design:attributes', model.prototype);
+    const tableName = Reflect.getMetadata('design:table', model.prototype);
     let hasPrimaryKey = false;
     for (const key of attributeMeta) {
         const { dataType, ...options } = Reflect.getMetadata('design:options', model.prototype, key) as ColumnOptions<DataType>;
@@ -52,6 +53,7 @@ export function defineModel(modelName: string, model: new () => object, sequeliz
         }
     }
     const modelStatic = sequelize.define(modelName, attributes, {
+        tableName: tableName ?? modelName,
         createdAt: false,
         updatedAt: false,
         noPrimaryKey: true,

@@ -1,5 +1,5 @@
 import Sequelize, { Model, ModelStatic, QueryTypes } from "@sequelize/core";
-import { FilteredModel, FilteredResult, FilterModule, FilterRequest, SelectOptions } from "s-api";
+import { FilterModule, FilterRequest } from "s-api";
 import { BaseError, Constructor, Maybe } from "s-common";
 import { defineModel } from "../database";
 import { DatabaseError } from "../databaseError";
@@ -22,18 +22,18 @@ export class ViewModel<T extends object> implements FilterModule<T> {
         this.quote = sequelize.dialect.name === "postgres" ? '"' : "`";
     }
 
-    async find<S extends SelectOptions<T> = undefined>(req: FilterRequest<T, S>): Promise<FilteredResult<T, S>> {
+    async find<A extends object = T>(req: FilterRequest<T, A>): Promise<Maybe<A[], DatabaseError>> {
         let q: string = "";
         let b: Bind = {};
         try {
-            const { query, bind } = this.queryInterface.selectQuery<T, S>(this.modelStatic, this.sequelize, req);
+            const { query, bind } = this.queryInterface.selectQuery(this.modelStatic, this.sequelize, req);
             q = query;
             b = bind;
 
             q = q.replace(`FROM ${this.quote}${this.modelStatic.table.tableName}${this.quote}`, "FROM " + this.from + "  as " + this.modelStatic.table.tableName);
             q = q.replace(new RegExp(`${this.quote}${this.modelStatic.table.tableName}${this.quote}.`, 'g'), "");
 
-            const res = await this.sequelize.query<FilteredModel<T, S>>(q, { bind, type: QueryTypes.SELECT });
+            const res = await this.sequelize.query<A>(q, { bind, type: QueryTypes.SELECT });
             return { data: res, success: true };
         }
         catch (error) {
@@ -44,7 +44,7 @@ export class ViewModel<T extends object> implements FilterModule<T> {
         }
     }
 
-    async findOne<S extends SelectOptions<T> = undefined>(req: FilterRequest<T, S>): Promise<Maybe<FilteredModel<T, S>, BaseError>> {
+    async findOne<A extends object = T>(req: FilterRequest<T, A>): Promise<Maybe<A, BaseError>> {
         const res = await this.find({ ...req, limit: 1 });
         if (res.success && res.data.length > 0) {
             return { data: res.data[0], success: true };

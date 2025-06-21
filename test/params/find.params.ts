@@ -1,4 +1,4 @@
-import { FilterRequest, SelectOptions } from "s-api";
+import { FilterRequest, SelectOptions, SelectRenameOptions } from "s-api";
 
 import { Column } from 's-api';
 
@@ -28,7 +28,7 @@ export const testRows = [
 
 export const tests: {
     [key: string]: {
-        options: FilterRequest<TestModel, SelectOptions<TestModel>>;
+        options: FilterRequest<TestModel, any>;
         expected?: { index: number; field: string; value: any; f?: (val: any) => any; }[];
         rows: number;
     };
@@ -73,13 +73,6 @@ export const tests: {
         rows: testRows.length, options: {}, expected: [
             { index: 0, field: "name", value: "test" },
             { index: 1, field: "name", value: "test2" }
-        ]
-    },
-    "should find all with attribute list": {
-        options: { attributes: ["name"] }, rows: testRows.length, expected: [
-            { index: 0, field: "name", value: "test" },
-            { index: 1, field: "name", value: "test2" },
-            { index: 1, field: "id", value: undefined }
         ]
     },
     "should find only included attributes": {

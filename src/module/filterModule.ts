@@ -1,6 +1,6 @@
 import { Model, ModelStatic, QueryTypes, Sequelize } from "@sequelize/core";
-import { FilterModule, FilterRequest, FilteredModel, FilteredResult, SelectOptions } from "s-api";
-import { Maybe } from "s-common";
+import { FilterModule, FilterRequest, SelectOptions } from "s-api";
+import { BaseError, Maybe } from "s-common";
 import { DatabaseError } from "../databaseError";
 import { Bind } from "../query/bind";
 import { SequelizeQueryInterface } from "../query/sequelizeQueryInterface";
@@ -15,16 +15,14 @@ export function createFilterModel<
 ): FilterModule<T> {
     const queryInterface = new SequelizeQueryInterface(sequelize);
     return {
-        async find<S extends SelectOptions<T> = undefined>(
-            req: FilterRequest<T, S>,
-        ): Promise<FilteredResult<T, S>> {
+        async find<A extends object = T>(req: FilterRequest<T, A>): Promise<Maybe<A[], BaseError>> {
             let q: string = "";
             let b: Bind = {};
             try {
-                const { query, bind } = queryInterface.selectQuery<T, S, C>(model, sequelize, req);
+                const { query, bind } = queryInterface.selectQuery<T, A, C>(model, sequelize, req);
                 q = query;
                 b = bind;
-                const res = await sequelize.query<FilteredModel<T, S>>(query, { bind, type: QueryTypes.SELECT });
+                const res = await sequelize.query<A>(query, { bind, type: QueryTypes.SELECT });
                 return { data: res, success: true };
             }
             catch (error) {
@@ -34,10 +32,10 @@ export function createFilterModel<
                 }
             }
         },
-        async findOne<S extends SelectOptions<T> = undefined>(
-            req: FilterRequest<T, S>,
-        ): Promise<Maybe<FilteredModel<T, S>, DatabaseError>> {
-            const res = await this.find({ ...req, limit: 1 });
+        async findOne<A extends object = T>(
+            req: FilterRequest<T, A>,
+        ): Promise<Maybe<A, DatabaseError>> {
+            const res = await this.find<A>({ ...req, limit: 1 });
             if (res.success && res.data.length > 0) {
                 return { data: res.data[0], success: true };
             }

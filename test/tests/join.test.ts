@@ -49,7 +49,7 @@ describe("join", () => {
             where: [{ left: "a_b", op: "=", right: "b_b" }],
         });
         expect(isStatusOk(res)).toBeTruthy();
-        if (!isStatusOk(res)) fail();
+        if (!isStatusOk(res)) throw new Error(res.error.message);
         expect(res.data).toEqual([
             { "a_a": "a1", "a_b": 1, "b_c": "c1" },
             { "a_a": "a2", "a_b": 2, "b_c": "c2" }
@@ -65,7 +65,7 @@ describe("join", () => {
             res.data
         }
         expect(isStatusOk(res)).toBeTruthy();
-        if (!isStatusOk(res)) fail();
+        if (!isStatusOk(res)) throw new Error(res.error.message);
         expect(res.data).toEqual([
             { "a_c": "c1", "a_b": 1, "b_c": "c1", "b_b": 1 },
             { "a_c": "c2", "a_b": 2, "b_c": "c2", "b_b": 2 }

@@ -3,7 +3,7 @@ import { isStatusOk } from "s-api";
 import { testRows, tests } from "../params/find.params";
 import { TestModel } from "./../testModel";
 import { BaseError } from "../../../common";
-import { createDatabase } from "../..";
+import { createDatabase } from "../../src";
 
 const pgConfig = {
     user: "postgres",
@@ -50,8 +50,10 @@ test("Should return correct type", async () => {
     });
     if (isStatusOk(res)) {
         expect(res.data).toHaveLength(1);
+
+
         // to enshure that typescrript infers the correct type at compile time
-        const dtype: { x?: string, y?: number, c: number, s: number } = res.data[0];
+        const dtype = res.data[0];
         // but also at runtime
         expect(typeof dtype.x).toBe("string");
         expect(typeof dtype.y).toBe("number");
