@@ -1,6 +1,6 @@
 {
   "name": "s-database",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "author": "",
@@ -21,7 +21,7 @@
     "s-common": "1.0.3",
     "pg": "^8.13.3",
     "reflect-metadata": "^0.2.2",
-    "s-api": "^0.0.6",
+    "s-api": "^0.0.5",
     "zod": "^3.24.1"
   },
   "devDependencies": {
