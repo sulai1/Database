@@ -5,16 +5,16 @@ import { createDatabase } from "../..";
 
 
 class A {
-    @Column({ dataType: "STRING" })
+    @Column({ type: "STRING" })
     declare a: string
-    @Column({ dataType: "INTEGER" })
+    @Column({ type: "INTEGER" })
     declare b: number
 }
 
 class B {
-    @Column({ dataType: "INTEGER" })
+    @Column({ type: "INTEGER" })
     declare b: number
-    @Column({ dataType: "STRING" })
+    @Column({ type: "STRING" })
     declare c: string
 }
 

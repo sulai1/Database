@@ -6,19 +6,19 @@ import { createDatabase } from "../../src";
 
 export class DatabaseTestModel {
 
-    @Column({ dataType: "INTEGER", primaryKey: true, autoIncrement: true })
+    @Column({ type: "INTEGER", primaryKey: true, autoIncrement: true })
     declare id?: number;
 
-    @Column({ dataType: "STRING", allowNull: false })
+    @Column({ type: "STRING", allowNull: false })
     declare name: string;
 
-    @Column({ dataType: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
     declare createdAt?: string;
 
-    @Column({ dataType: "NUMERIC", allowNull: false, precision: 0, defaultValue: () => 0 })
+    @Column({ type: "NUMERIC", allowNull: false, precision: 0, defaultValue: () => 0 })
     declare sort?: number;
 
-    @Column({ dataType: "JSON", length: 16, allowNull: true })
+    @Column({ type: "JSON", length: 16, allowNull: true })
     declare type?: string | null;
 }
 

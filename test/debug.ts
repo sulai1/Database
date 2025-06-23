@@ -3,12 +3,12 @@ import { Column } from "s-api";
 import { createDatabase } from "..";
 
 class A {
-    @Column({ dataType: "STRING" })
+    @Column({ type: "STRING" })
     declare a: string
 }
 
 class B {
-    @Column({ dataType: "INTEGER" })
+    @Column({ type: "INTEGER" })
     declare b: number
 }
 

@@ -45,15 +45,15 @@ export function defineModel(modelName: string, model: new () => object, sequeliz
     const tableName = Reflect.getMetadata('design:table', model.prototype);
     let hasPrimaryKey = false;
     for (const key of attributeMeta) {
-        const { dataType, ...options } = Reflect.getMetadata('design:options', model.prototype, key) as ColumnOptions<DataType>;
+        const { type, ...options } = Reflect.getMetadata('design:options', model.prototype, key) as ColumnOptions<DataType>;
         hasPrimaryKey = hasPrimaryKey || (options.primaryKey ?? false);
         attributes[key] = {
-            type: getSequelizeDataType(sequelize.dialect.name as "postgres" | "sqlite3", dataType),
+            type: getSequelizeDataType(sequelize.dialect.name as "postgres" | "sqlite3", type),
             ...options
         }
     }
     const modelStatic = sequelize.define(modelName, attributes, {
-        tableName: tableName ?? modelName,
+        tableName: tableName.table ?? modelName,
         createdAt: false,
         updatedAt: false,
         noPrimaryKey: true,

@@ -5,25 +5,25 @@ import { createDatabase } from "../..";
 
 
 export class Article {
-    @Column({ dataType: "STRING", primaryKey: true, allowNull: false, defaultValue: () => crypto.randomUUID() })
+    @Column({ type: "STRING", primaryKey: true, allowNull: false, defaultValue: () => crypto.randomUUID() })
     declare id?: string;
-    @Column({ dataType: "STRING", allowNull: false })
+    @Column({ type: "STRING", allowNull: false })
     declare title: string;
-    @Column({ dataType: "STRING" })
+    @Column({ type: "STRING" })
     declare subtitle: string;
-    @Column({ dataType: "STRING" })
+    @Column({ type: "STRING" })
     declare description: string;
-    @Column({ dataType: "STRING", })
+    @Column({ type: "STRING", })
     declare body: string;
-    @Column({ dataType: "STRING", allowNull: false })
+    @Column({ type: "STRING", allowNull: false })
     declare type: "markdown";
-    @Column({ dataType: "STRING", allowNull: false })
+    @Column({ type: "STRING", allowNull: false })
     declare ownerId: string;
-    @Column({ dataType: "INTEGER", allowNull: false, defaultValue: () => 0 })
+    @Column({ type: "INTEGER", allowNull: false, defaultValue: () => 0 })
     declare visits: number;
-    @Column({ dataType: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
     declare createdAt?: string;
-    @Column({ dataType: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
     declare updatedAt?: string;
 };
 

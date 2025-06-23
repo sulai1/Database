@@ -3,17 +3,17 @@ import { Column, isStatusOk } from "s-api";
 import { createDatabase } from "../..";
 
 class CRUDModel {
-    @Column({ dataType: "INTEGER", primaryKey: true, autoIncrement: true })
+    @Column({ type: "INTEGER", primaryKey: true, autoIncrement: true })
     declare id?: number;
-    @Column({ dataType: "CHAR" })
+    @Column({ type: "CHAR" })
     declare name: string;
-    @Column({ dataType: "DATE", defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", defaultValue: () => new Date().toISOString() })
     declare date: string;
-    @Column({ dataType: "BOOLEAN" })
+    @Column({ type: "BOOLEAN" })
     declare active: boolean;
-    @Column({ dataType: "DATE", defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", defaultValue: () => new Date().toISOString() })
     declare createdAt?: string;
-    @Column({ dataType: "DATE", defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", defaultValue: () => new Date().toISOString() })
     declare updatedAt?: string;
 }
 
