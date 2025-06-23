@@ -53,7 +53,7 @@ export function defineModel(modelName: string, model: new () => object, sequeliz
         }
     }
     const modelStatic = sequelize.define(modelName, attributes, {
-        tableName: tableName.table ?? modelName,
+        tableName: tableName?.table ?? modelName,
         createdAt: false,
         updatedAt: false,
         noPrimaryKey: true,

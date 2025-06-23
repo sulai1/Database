@@ -25,19 +25,19 @@ export function createJoinModel<
 ): FilterModule<Flatten<T, "_">> {
     const queryInterface = new SequelizeQueryInterface(sequelize);
     const quote = sequelize.dialect.name === "postgres" ? '"' : "`";
+    let models = {} as { [K in keyof T]: ModelStatic<Model<T[K]>> };
+    for (const key in modelOptions) {
+        const modelOption = modelOptions[key];
+        models[key] = modelOption.model;
+    }
+    const model = createJoinType(name, models, sequelize);
     return {
         async find<A extends object = Flatten<T, "_">>(
             req: FilterRequest<Flatten<T, "_">, A>,
         ): Promise<Maybe<A[], DatabaseError>> {
             let q: string = "";
             let b: Bind = {};
-            let models = {} as { [K in keyof T]: ModelStatic<Model<T[K]>> };
-            for (const key in modelOptions) {
-                const modelOption = modelOptions[key];
-                models[key] = modelOption.model;
-            }
             try {
-                const model = createJoinType(name, models, sequelize);
                 const { query, bind } = queryInterface.selectQuery<Flatten<T, "_">, A, Flatten<T, "_">>(model, sequelize, req);
                 q = query;
                 b = bind;
@@ -46,8 +46,11 @@ export function createJoinModel<
                     const m = modelOptions[key].model;
                     const attributes = m.getAttributes();
                     for (const attr in attributes) {
-                        q = q.replace(new RegExp(`${quote}${key}_${attr}${quote}`, 'g'), `${quote}${key}${quote}.${quote}${attr}${quote}`);
-                        q = q.replace(new RegExp(`AS ${quote}${key}${quote}.${quote}${attr}${quote}`, 'g'), `AS ${quote}${key}_${attr}${quote}`);
+                        const columnName = attributes[attr].columnName || attr;
+                        const alias = `${quote}${key}_${columnName}${quote}`;
+                        const fullyQualified = `${quote}${key}${quote}.${quote}${columnName}${quote}`;
+                        q = q.replace(new RegExp(alias, 'g'), fullyQualified);
+                        q = q.replace(new RegExp(`AS ` + fullyQualified, 'g'), `AS ` + alias);
                     }
                     if (modelOptions[key].from) {
                         tables.push([key, modelOptions[key].from]);
