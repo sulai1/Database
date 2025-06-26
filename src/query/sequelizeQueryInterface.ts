@@ -17,6 +17,7 @@ export const operatorLookup: { [key in Comparator]: any } = {
     "in": Op.in,
     "~": Op.regexp,
     "not": Op.not,
+    "between": Op.between,
 }
 
 

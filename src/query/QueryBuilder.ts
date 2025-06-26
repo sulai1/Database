@@ -176,7 +176,13 @@ export class SequelizeQueryBuilder implements QueryBuilder {
                     const cond = sql.where(
                         this.getValue<T, any, C>(model, v.left, bind, aggregate),
                         operatorLookup[v.op],
-                        this.getValue<T, any, C>(model, v.right, bind, aggregate));
+                        v.op === "between" ?
+                            [
+                                this.getValue<T, any, C>(model, v.right[0], bind, aggregate),
+                                this.getValue<T, any, C>(model, v.right[1], bind, aggregate)
+                            ]
+                            :
+                            this.getValue<T, any, C>(model, v.right, bind, aggregate));
                     conditions.push(cond);
                 } else if (isOrCondition<T>(v)) {
                     conditions.push({ [Op.or]: this.getWhere(model, v.or, bind, aggregate) });
