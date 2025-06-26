@@ -1,7 +1,7 @@
 import { Model, ModelStatic, QueryTypes, Sequelize, WhereOptions } from "@sequelize/core";
 import { CRUDModule, FilterOptions } from "s-api";
 import { DatabaseError } from "../databaseError";
-import { SequelizeQueryInterface } from "../query/sequelizeQueryInterface";
+import { SequelizeQueryInterface } from "../query";
 import { createFilterModel } from "./filterModule";
 
 export function createSequelizeCRUDModel<
@@ -54,7 +54,7 @@ export function createSequelizeCRUDModel<
             };
             try {
                 let aggregate = {}
-                const where: WhereOptions<T> = qi.getWhere(model, req.where, {}, aggregate);
+                const where: WhereOptions<T> = qi.queryBuilder.getWhere(model, req.where, {}, aggregate);
                 const queryInterface = model.sequelize.queryInterface
                 query = queryInterface.queryGenerator.updateQuery(model.table.tableName, req.value, where);
                 const res = await model.sequelize.query(query.query, { bind: query?.bind, type: QueryTypes.UPDATE });
@@ -70,7 +70,7 @@ export function createSequelizeCRUDModel<
             let bind = {}
             try {
                 let aggregate = {}
-                const where: WhereOptions<T> = qi.getWhere(model, req, bind, aggregate);
+                const where: WhereOptions<T> = qi.queryBuilder.getWhere(model, req, bind, aggregate);
                 const queryInterface = model.sequelize.queryInterface
                 query = queryInterface.queryGenerator.bulkDeleteQuery(model.table.tableName, { where: where });
                 const res = await model.sequelize.query(query, { bind: bind, type: QueryTypes.DELETE });

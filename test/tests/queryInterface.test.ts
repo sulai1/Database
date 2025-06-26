@@ -1,0 +1,76 @@
+import Sequelize from "@sequelize/core";
+import { Column, Table } from "s-api";
+import { defineModel } from "../../src/database";
+import DefaultDatabase from "../../src/defaultDatabase";
+import { SequelizeQueryInterface } from "../../src/query";
+
+@Table("TestModel")
+class Test {
+    @Column({ type: "INTEGER", primaryKey: true, field: "id" })
+    declare Id: number;
+    @Column({ type: "STRING", primaryKey: true, field: "name" })
+    declare Name: string;
+}
+
+const dbpg = new DefaultDatabase({
+    createDatabase: true,
+    database: "test",
+    user: "postgres",
+    password: "sbg631587",
+    models: { Test: Test },
+    port: 5432,
+    host: "localhost",
+})
+
+const db = new DefaultDatabase({
+    storage: ":memory:",
+    models: { Test },
+})
+
+let qiPg: SequelizeQueryInterface;
+let qiSqlite3: SequelizeQueryInterface;
+let sequelize: Sequelize;
+beforeAll(async () => {
+    await db.connect();
+    await dbpg.connect();
+    qiSqlite3 = new SequelizeQueryInterface(db.sequelize)
+    qiPg = new SequelizeQueryInterface(dbpg.sequelize);
+
+    sequelize = db.sequelize;
+});
+
+afterAll(async () => {
+    await db.close();
+    await dbpg.close();
+});
+
+describe("SequelizeQueryInterface", () => {
+    test("sqlite  should create a select query and use actual table columns", () => {
+        const model = defineModel("TestModel", Test, sequelize);
+        const query = qiSqlite3.queryBuilder.selectQuery<Test, Test>(model, {
+            attributes: {
+                Id: { function: "*", params: [{ aggregate: "sum", column: "Id" }, { value: 2 }] },
+                Name: "Name",
+            },
+            where: [
+                { left: "Name", op: "~", right: { value: "asd" } },
+                { left: "Name", op: "not", right: { value: ["asd", "asd"] } }
+            ],
+        });
+        expect(query.query).toEqual("SELECT CAST(`sum`(`id`) AS INTEGER) * 2 AS `Id`, CAST(`name` AS TEXT) AS `Name` FROM `TestModel` WHERE CAST(`TestModel`.`name` AS TEXT) ~ 'asd' AND NOT (CAST(`TestModel`.`name` AS TEXT) IN ('asd', 'asd')) GROUP BY `name`;");
+    });
+    test("postgres  should create a select query and use actual table columns", () => {
+        const model = defineModel("TestModel", Test, sequelize);
+        const query = qiPg.queryBuilder.selectQuery<Test, Test>(model, {
+            attributes: {
+                Id: { function: "*", params: [{ aggregate: "sum", column: "Id" }, { value: 2 }] },
+                Name: "Name",
+            },
+            where: [
+                { left: "Name", op: "~", right: { value: "asd" } },
+                { left: "Name", op: "not", right: { value: ["asd", "asd"] } }
+            ],
+        });
+        expect(query.query).toEqual(`SELECT CAST("sum"("id") AS INTEGER) * 2 AS "Id", CAST("name" AS TEXT) AS "Name" FROM "TestModel" WHERE CAST("TestModel"."name" AS TEXT) ~ 'asd' AND NOT (CAST("TestModel"."name" AS TEXT) IN ('asd', 'asd')) GROUP BY "name";`);
+    });
+});

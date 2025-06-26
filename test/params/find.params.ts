@@ -223,5 +223,19 @@ export const tests: {
         }, rows: 3, expected: [
             { index: 0, field: "x", value: "11t" },
         ]
+    },
+    "should aggregate with function": {
+        options: {
+            attributes: {
+                x: { function: "*", params: ["id", { value: 2 }] },
+                y: "type"
+            },
+            order: [["type", "ASC"]]
+        }, rows: 2, expected: [
+            { index: 0, field: "x", value: 6 },
+            { index: 0, field: "y", value: "t" },
+            { index: 1, field: "x", value: 6 },
+            { index: 1, field: "y", value: "b" },
+        ]
     }
 };

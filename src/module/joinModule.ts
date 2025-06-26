@@ -4,7 +4,7 @@ import { Flatten, Maybe } from "s-common";
 import { defineView } from "../database";
 import { DatabaseError } from "../databaseError";
 import { Bind } from "../query/bind";
-import { SequelizeQueryInterface } from "../query/sequelizeQueryInterface";
+import { SequelizeQueryInterface } from "../query";
 
 
 export function createJoinType<M extends { [key: string]: {} }>(name: string, models: { [P in keyof M]: ModelStatic<Model<M[P]>> }, sequelize: Sequelize) {
@@ -38,7 +38,7 @@ export function createJoinModel<
             let q: string = "";
             let b: Bind = {};
             try {
-                const { query, bind } = queryInterface.selectQuery<Flatten<T, "_">, A, Flatten<T, "_">>(model, sequelize, req);
+                const { query, bind } = queryInterface.queryBuilder.selectQuery<Flatten<T, "_">, A>(model, req);
                 q = query;
                 b = bind;
                 const tables: [string, string][] = []

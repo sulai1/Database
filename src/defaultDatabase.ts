@@ -18,7 +18,11 @@ export default class DefaultDatabase<
 > implements Database<Tables, Views> {
 
     private client?: Client;
-    private sequelize?: Sequelize;
+    private _sequelize?: Sequelize;
+    get sequelize() {
+        if (!this._sequelize) throw new Error("Database not connected");
+        return this._sequelize;
+    }
     readonly migrator: Migrator;
     private models: { [P in keyof (Views & Tables)]: { model: ModelStatic, from?: string } } = {} as any;
     tables = {} as {
@@ -47,7 +51,7 @@ export default class DefaultDatabase<
     }>(
         name: string, views: V
     ): FilterModule<Flatten<{ [P in keyof V]: (Tables & Views)[V[P]] }, "_">> {
-        if (!this.sequelize) throw new Error("Database not connected");
+        if (!this._sequelize) throw new Error("Database not connected");
 
         const modelStatics = {} as { [P in keyof V]: { model: ModelStatic, from?: string } };
         for (const alias in views) {
@@ -60,7 +64,7 @@ export default class DefaultDatabase<
         const module = createJoinModel(
             name,
             modelStatics,
-            this.sequelize
+            this._sequelize
         ) as unknown as FilterModule<Flatten<{ [P in keyof V]: (Tables & Views)[V[P]] }, "_">>;
         return module;
     }
@@ -79,13 +83,13 @@ export default class DefaultDatabase<
                 await this.client.end();
             } catch (error) {
                 if ("code" in (error as any) && (error as any).code === "42P04") {
-                    this.sequelize?.log("Database '" + this.options.database + "' already exists, skipping creation");
+                    this._sequelize?.log("Database '" + this.options.database + "' already exists, skipping creation");
                 } else {
                     throw error;
                 }
             }
         }
-        this.sequelize = isPostgresOptions(this.options)
+        this._sequelize = isPostgresOptions(this.options)
             ? new Sequelize({
                 dialect: PostgresDialect,
                 database: this.options.database,
@@ -103,15 +107,15 @@ export default class DefaultDatabase<
                 logging: this.options?.logging,
             });
         for (const modelName in this.options?.models) {
-            const modelStatic = defineModel(modelName, this.options?.models[modelName], this.sequelize);
-            this.tables[modelName] = createSequelizeCRUDModel(modelStatic, this.sequelize);
+            const modelStatic = defineModel(modelName, this.options?.models[modelName], this._sequelize);
+            this.tables[modelName] = createSequelizeCRUDModel(modelStatic, this._sequelize);
             this.views[modelName] = this.tables[modelName] as any;
             this.models[modelName] = { model: modelStatic };
         }
         if (this.options?.views) {
             for (const viewName in this.options.views) {
                 const view = this.options.views[viewName];
-                const viewModel = new ViewModel<Views[typeof viewName]>(this.sequelize, view.model, view.from)
+                const viewModel = new ViewModel<Views[typeof viewName]>(this._sequelize, view.model, view.from)
                 this.models[viewName] = { model: viewModel.modelStatic, from: view.from };
                 this.views[viewName] = viewModel as any;
             }
@@ -120,15 +124,15 @@ export default class DefaultDatabase<
 
 
     async close() {
-        await this.sequelize?.close();
+        await this._sequelize?.close();
         await this.client?.end();
         return;
     }
     async sync() {
-        await this.sequelize?.sync();
+        await this._sequelize?.sync();
         return;
     }
     async query(sql: string, options: any) {
-        return await this.sequelize?.query(sql, { type: QueryTypes.SELECT, ...options });
+        return await this._sequelize?.query(sql, { type: QueryTypes.SELECT, ...options });
     }
 }

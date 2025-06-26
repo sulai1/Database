@@ -3,7 +3,7 @@ import { FilterModule, FilterRequest, SelectOptions } from "s-api";
 import { BaseError, Maybe } from "s-common";
 import { DatabaseError } from "../databaseError";
 import { Bind } from "../query/bind";
-import { SequelizeQueryInterface } from "../query/sequelizeQueryInterface";
+import { SequelizeQueryInterface } from "../query";
 
 export function createFilterModel<
     T extends {},
@@ -19,7 +19,7 @@ export function createFilterModel<
             let q: string = "";
             let b: Bind = {};
             try {
-                const { query, bind } = queryInterface.selectQuery<T, A, C>(model, sequelize, req);
+                const { query, bind } = queryInterface.queryBuilder.selectQuery<T, A, C>(model, req);
                 q = query;
                 b = bind;
                 const res = await sequelize.query<A>(query, { bind, type: QueryTypes.SELECT });

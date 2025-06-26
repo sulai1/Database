@@ -4,11 +4,11 @@ import { BaseError, Constructor, Maybe } from "s-common";
 import { defineModel } from "../database";
 import { DatabaseError } from "../databaseError";
 import { Bind } from "../query/bind";
-import { SequelizeQueryInterface } from "../query/sequelizeQueryInterface";
+import { SequelizeQueryInterface } from "../query";
 
 export class ViewModel<T extends object> implements FilterModule<T> {
     readonly modelStatic: ModelStatic<Model<T, T>>;
-    queryInterface: SequelizeQueryInterface<{}>;
+    queryInterface: SequelizeQueryInterface;
     quote: string;
 
     constructor(
@@ -26,7 +26,7 @@ export class ViewModel<T extends object> implements FilterModule<T> {
         let q: string = "";
         let b: Bind = {};
         try {
-            const { query, bind } = this.queryInterface.selectQuery(this.modelStatic, this.sequelize, req);
+            const { query, bind } = this.queryInterface.queryBuilder.selectQuery(this.modelStatic, req);
             q = query;
             b = bind;
 
