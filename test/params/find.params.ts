@@ -227,15 +227,31 @@ export const tests: {
     "should aggregate with function": {
         options: {
             attributes: {
-                x: { function: "*", params: ["id", { value: 2 }] },
+                x: { function: "*", params: [{ aggregate: "sum", column: "id" }, { value: 2 }] },
                 y: "type"
             },
             order: [["type", "ASC"]]
         }, rows: 2, expected: [
             { index: 0, field: "x", value: 6 },
-            { index: 0, field: "y", value: "t" },
+            { index: 0, field: "y", value: "b" },
             { index: 1, field: "x", value: 6 },
-            { index: 1, field: "y", value: "b" },
+            { index: 1, field: "y", value: "t" },
+        ]
+    },
+    "should negate conditions": {
+        options: {
+            attributes: {
+                x: "id",
+                y: "type"
+            },
+            where: [
+                { not: { left: "type", op: "=", right: { value: "b" } } },
+                { not: { left: "id", op: "between", right: [{ value: 2 }, { value: 3 }] } }
+            ],
+            order: [["type", "ASC"]]
+        }, rows: 1, expected: [
+            { index: 0, field: "x", value: 1 },
+            { index: 0, field: "y", value: "t" },
         ]
     }
 };

@@ -1,5 +1,5 @@
 import Sequelize, { AbstractDialect, AbstractQueryGenerator, Model, ModelStatic, Op, OrderItem, ProjectionAlias, sql, WhereOptions } from '@sequelize/core';
-import { Attribute, FilterOptions, FilterRequest, isAggregate, isAndCondition, isCondition, isFunction, isOrCondition, isSelectRenameOptions, SelectOptions } from 's-api';
+import { Attribute, FilterOptions, FilterRequest, isAggregate, isAndCondition, isCondition, isFunction, isNotCondition, isOrCondition, isSelectRenameOptions, SelectOptions } from 's-api';
 import { Bind } from './bind';
 import { operatorLookup } from './SequelizeQueryInterface';
 
@@ -188,6 +188,10 @@ export class SequelizeQueryBuilder implements QueryBuilder {
                     conditions.push({ [Op.or]: this.getWhere(model, v.or, bind, aggregate) });
                 } else if (isAndCondition<T>(v)) {
                     conditions.push({ [Op.and]: this.getWhere(model, v.and, bind, aggregate) });
+                } else if (isNotCondition<T, any>(v)) {
+                    conditions.push({
+                        [Op.not]: this.getWhere(model, [v.not], bind, aggregate)
+                    });
                 }
             }
         } else { // simple object
