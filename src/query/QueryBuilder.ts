@@ -1,7 +1,8 @@
-import Sequelize, { AbstractDialect, AbstractQueryGenerator, Model, ModelStatic, Op, OrderItem, ProjectionAlias, sql, WhereOptions } from '@sequelize/core';
-import { Attribute, FilterOptions, FilterRequest, isAggregate, isAndCondition, isCondition, isFunction, isNotCondition, isOrCondition, isSelectRenameOptions, SelectOptions } from 's-api';
+import Sequelize, { AbstractDialect, AbstractQueryGenerator, DataTypes, Model, ModelStatic, Op, OrderItem, ProjectionAlias, sql, WhereOptions } from '@sequelize/core';
+import { Attribute, DataType, FilterOptions, FilterRequest, isAggregate, isAndCondition, isCondition, isFunction, isNotCondition, isOrCondition, isSelectRenameOptions, SelectOptions } from 's-api';
 import { Bind } from './bind';
 import { operatorLookup } from './SequelizeQueryInterface';
+import { getSequelizeDataType } from '../table';
 
 export interface QueryBuilder {
     selectQuery<
@@ -106,10 +107,15 @@ export class SequelizeQueryBuilder implements QueryBuilder {
             const attr = attributes[value];
             const columnName = attr.columnName ?? value;
             aggregate[columnName] = false;
-            if (attr === undefined) {
-                return sql.attribute(columnName + "::text");
+            const a = sql.attribute(columnName);
+            if (String(attr.type) === "TEXT") {
+                return a;
+            } else if (attr.type) {
+                return sql.cast(a, attr.type)
+            } else {
+                return a;
             }
-            return sql.cast(sql.attribute(columnName), attr.type);
+            return a;
         } else if (isFunction<T, Type>(value)) {
             switch (value.function) {
                 case "substring":
@@ -150,6 +156,15 @@ export class SequelizeQueryBuilder implements QueryBuilder {
                     if (value.params[1])
                         return sql`${this.getValue(model, value.params[0], bind, aggregate)} || ${this.getValue(model, value.params[1], bind, aggregate)}`;
                     throw new Error("Invalid number of parameters for function ||");
+                case "cast":
+                    if (value.params && value.params.length > 0) {
+                        return sql.cast(
+                            this.getValue(model, value.params[0], bind, aggregate),
+                            getSequelizeDataType(this.dialect.name as "postgres" | "sqlite3", value.params[1] as DataType)
+                        );
+                    } else {
+                        throw new Error("Invalid number of parameters for function cast");
+                    }
                 default:
                     if (value.params && value.params.length > 0) {
                         return Sequelize.fn(value.function,
@@ -161,9 +176,16 @@ export class SequelizeQueryBuilder implements QueryBuilder {
         } else if (isAggregate(value)) {
             aggregate[value.column] = true;
             const attr = model.getAttributes()[value.column as keyof T];
-            if (value.aggregate === "count")
-                return sql.cast(sql`${sql.identifier(value.aggregate)}(${sql.attribute(value.column)})`, "integer");
-            return sql.cast(sql`${sql.identifier(value.aggregate)}(${sql.attribute(value.column)})`, attr.type);
+            const agg = sql`${sql.identifier(value.aggregate)}(${sql.attribute(value.column)})`;
+            if (value.aggregate === "count") {
+                return sql.cast(agg, "integer");
+            } else if (String(attr.type) === "TEXT") {
+                return agg;
+            } else if (attr.type) {
+                return sql.cast(agg, attr.type)
+            } else {
+                return agg;
+            }
         } else if (typeof value === "object" && "value" in value) {
             return value.value;
         }

@@ -41,7 +41,7 @@ const DataTypeToSequelizeType: Record<DataType, SequelizeDataType> = {
     "CHAR": SequelizeDataTypes.CHAR,
     "STRING": SequelizeDataTypes.TEXT,
     "DATETIME": SequelizeDataTypes.DATE,
-    "DATE": SequelizeDataTypes.DATE,
+    "DATE": SequelizeDataTypes.DATEONLY,
     "TIME": SequelizeDataTypes.TIME,
     "BOOLEAN": SequelizeDataTypes.BOOLEAN,
     "JSON": SequelizeDataTypes.JSON

@@ -21,9 +21,9 @@ export class TestModel {
 }
 
 export const testRows = [
-    { id: 1, name: "test", createdAt: "2024-01-21T12:33:44Z", sort: 22, type: "t" },
-    { id: 2, name: "test2", createdAt: "2024-02-21T12:33:44Z", sort: 11, type: "t" },
-    { id: 3, name: "a", createdAt: "2024-03-21T12:33:44Z", sort: 13, type: "b" }
+    { id: 1, name: "test", createdAt: "2024-01-21T00:00:00Z", sort: 22, type: "t" },
+    { id: 2, name: "test2", createdAt: "2024-02-21T00:00:00Z", sort: 11, type: "t" },
+    { id: 3, name: "a", createdAt: "2024-03-21T00:00:00Z", sort: 13, type: "b" }
 ]
 
 export const tests: {
@@ -40,7 +40,7 @@ export const tests: {
         rows: 1,
         expected: [
             { index: 0, field: "name", value: "test" },
-            { index: 0, field: "createdAt", value: "2024-01-21T12:33:44Z", f: (val) => new Date(val).toISOString() },
+            { index: 0, field: "createdAt", value: "2024-01-21 00:00:00+00" },
             { index: 0, field: "sort", value: 22 },
             { index: 0, field: "type", value: "t" }
         ]
@@ -55,9 +55,9 @@ export const tests: {
         },
         rows: 2, expected: [
             { index: 0, field: "y", value: "b" },
-            { index: 0, field: "x", value: "2024-03-21 12:33:44.000 +00:00", f: (val) => new Date(val).toISOString() },
+            { index: 0, field: "x", value: "2024-03-21 00:00:00.000 +00:00", f: (val) => new Date(val).toISOString() },
             { index: 1, field: "y", value: "t" },
-            { index: 1, field: "x", value: "2024-02-21 12:33:44.000 +00:00", f: (val) => new Date(val).toISOString() },
+            { index: 1, field: "x", value: "2024-02-21 00:00:00.000 +00:00", f: (val) => new Date(val).toISOString() },
         ]
     },
     "should retrieve max of date": {
@@ -66,7 +66,7 @@ export const tests: {
                 x: { aggregate: "max", column: "createdAt" }
             }
         }, rows: 1, expected: [
-            { index: 0, field: "x", value: "2024-03-21 12:33:44.000 +00:00", f: (val) => new Date(val).toISOString() }
+            { index: 0, field: "x", value: "2024-03-21" }
         ]
     },
     "should find all with empty options": {

@@ -10,6 +10,9 @@ class Test {
     declare Id: number;
     @Column({ type: "STRING", primaryKey: true, field: "name" })
     declare Name: string;
+    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    declare createdAt?: string;
+
 }
 
 const dbpg = new DefaultDatabase({
@@ -57,13 +60,13 @@ describe("SequelizeQueryInterface", () => {
                 { left: "Name", op: "not", right: { value: ["asd", "asd"] } }
             ],
         });
-        expect(query.query).toEqual("SELECT CAST(`sum`(`id`) AS INTEGER) * 2 AS `Id`, CAST(`name` AS TEXT) AS `Name` FROM `TestModel` WHERE CAST(`TestModel`.`name` AS TEXT) ~ 'asd' AND NOT (CAST(`TestModel`.`name` AS TEXT) IN ('asd', 'asd')) GROUP BY `name`;");
+        expect(query.query).toEqual("SELECT CAST(`sum`(`id`) AS INTEGER) * 2 AS `Id`, `name` AS `Name` FROM `TestModel` WHERE `TestModel`.`name` ~ 'asd' AND NOT (`TestModel`.`name` IN ('asd', 'asd')) GROUP BY `name`;");
     });
     test("postgres  should create a select query and use actual table columns", () => {
         const model = defineModel("TestModel", Test, sequelize);
         const query = qiPg.queryBuilder.selectQuery<Test, Test>(model, {
             attributes: {
-                Id: { function: "test", params: [{ aggregate: "sum", column: "Id" }, { value: 2 }] },
+                Id: { function: "test", params: [{ aggregate: "max", column: "createdAt" }, { value: 2 }] },
                 Name: "Name",
             },
             where: [
@@ -73,6 +76,6 @@ describe("SequelizeQueryInterface", () => {
                 { not: { left: "Id", op: "between", right: ["Id", { value: 9999 }] } }
             ],
         });
-        expect(query.query).toEqual(`SELECT test(CAST("sum"("id") AS INTEGER), 2) AS "Id", CAST("name" AS TEXT) AS "Name" FROM "TestModel" WHERE CAST("TestModel"."name" AS TEXT) ~ 'asd' AND NOT (CAST("TestModel"."name" AS TEXT) IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999)) GROUP BY "name";`);
+        expect(query.query).toEqual(`SELECT test("max"("createdAt"), 2) AS "Id", "name" AS "Name" FROM "TestModel" WHERE "TestModel"."name" ~ 'asd' AND NOT ("TestModel"."name" IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999)) GROUP BY "name";`);
     });
 });
