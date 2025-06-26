@@ -63,7 +63,7 @@ describe("SequelizeQueryInterface", () => {
         const model = defineModel("TestModel", Test, sequelize);
         const query = qiPg.queryBuilder.selectQuery<Test, Test>(model, {
             attributes: {
-                Id: { function: "*", params: [{ aggregate: "sum", column: "Id" }, { value: 2 }] },
+                Id: { function: "test", params: [{ aggregate: "sum", column: "Id" }, { value: 2 }] },
                 Name: "Name",
             },
             where: [
@@ -73,6 +73,6 @@ describe("SequelizeQueryInterface", () => {
                 { not: { left: "Id", op: "between", right: ["Id", { value: 9999 }] } }
             ],
         });
-        expect(query.query).toEqual(`SELECT CAST("sum"("id") AS INTEGER) * 2 AS "Id", CAST("name" AS TEXT) AS "Name" FROM "TestModel" WHERE CAST("TestModel"."name" AS TEXT) ~ 'asd' AND NOT (CAST("TestModel"."name" AS TEXT) IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999))  GROUP BY "name";`);
+        expect(query.query).toEqual(`SELECT test(CAST("sum"("id") AS INTEGER), 2) AS "Id", CAST("name" AS TEXT) AS "Name" FROM "TestModel" WHERE CAST("TestModel"."name" AS TEXT) ~ 'asd' AND NOT (CAST("TestModel"."name" AS TEXT) IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999)) GROUP BY "name";`);
     });
 });

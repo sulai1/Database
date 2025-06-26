@@ -150,6 +150,13 @@ export class SequelizeQueryBuilder implements QueryBuilder {
                     if (value.params[1])
                         return sql`${this.getValue(model, value.params[0], bind, aggregate)} || ${this.getValue(model, value.params[1], bind, aggregate)}`;
                     throw new Error("Invalid number of parameters for function ||");
+                default:
+                    if (value.params && value.params.length > 0) {
+                        return Sequelize.fn(value.function,
+                            ...value.params.map((p) => this.getValue(model, p, bind, aggregate)));
+                    } else {
+                        return Sequelize.fn(value.function);
+                    }
             }
         } else if (isAggregate(value)) {
             aggregate[value.column] = true;
