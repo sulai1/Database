@@ -2,8 +2,8 @@ import Sequelize, { ModelStatic, QueryTypes } from "@sequelize/core";
 import { PostgresDialect } from "@sequelize/postgres";
 import { SqliteDialect } from "@sequelize/sqlite3";
 import { Client } from "pg";
-import { CRUDModule, FilterModule } from "s-api";
-import { Constructor, Flatten, PrefixProps, UnionToIntersection } from "s-common";
+import { CRUDModule, FilterModule, getAttributes, TableModel } from "s-api";
+import { Constructor, Flatten } from "s-common";
 import { ConnectionOptions, isPostgresOptions } from "./connectionOptions";
 import { Database, defineModel } from "./database";
 import { Migrator, SimpleMigrator } from "./migrate";
@@ -33,7 +33,7 @@ export default class DefaultDatabase<
     constructor(
         private options?: {
             createDatabase?: boolean;
-            models: {
+            tables: {
                 [P in keyof Tables]: Constructor<Tables[P]>;
             };
             views?: {
@@ -46,6 +46,24 @@ export default class DefaultDatabase<
     ) {
         this.migrator = new SimpleMigrator(this, "./migrations", { createTable: true });
     }
+
+    getAttributes<T>(model: keyof Tables | keyof Views): TableModel<T> {
+        if (Object.keys(this.tables).includes(model as string)) {
+            const table = this.options?.tables[model as keyof Tables]
+            if (table)
+                return getAttributes(table) as TableModel<T>;
+            else throw new Error(`Model ${String(model)} not found in tables`);
+        } else if (Object.keys(this.views).includes(model as string)) {
+            const view = this.options?.views?.[model as keyof Views];
+            if (view) {
+                return getAttributes(view.model) as TableModel<T>;
+            } else {
+                throw new Error(`View ${String(model)} not found in views`);
+            }
+        }
+        throw new Error(`Model or view ${String(model)} not found`);
+    }
+
     join<V extends {
         [key: string]: keyof (Tables & Views);
     }>(
@@ -106,8 +124,8 @@ export default class DefaultDatabase<
                 pool: this.options?.storage === ":memory:" ? { idle: Infinity, max: 1 } : undefined,
                 logging: this.options?.logging,
             });
-        for (const modelName in this.options?.models) {
-            const modelStatic = defineModel(modelName, this.options?.models[modelName], this._sequelize);
+        for (const modelName in this.options?.tables) {
+            const modelStatic = defineModel(modelName, this.options?.tables[modelName], this._sequelize);
             this.tables[modelName] = createSequelizeCRUDModel(modelStatic, this._sequelize);
             this.views[modelName] = this.tables[modelName] as any;
             this.models[modelName] = { model: modelStatic };

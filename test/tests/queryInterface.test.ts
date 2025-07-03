@@ -20,14 +20,14 @@ const dbpg = new DefaultDatabase({
     database: "test",
     user: "postgres",
     password: "sbg631587",
-    models: { Test: Test },
+    tables: { Test: Test },
     port: 5432,
     host: "localhost",
 })
 
 const db = new DefaultDatabase({
     storage: ":memory:",
-    models: { Test },
+    tables: { Test },
 })
 
 let qiPg: SequelizeQueryInterface;
@@ -62,10 +62,11 @@ describe("SequelizeQueryInterface", () => {
         });
         expect(query.query).toEqual("SELECT CAST(`sum`(`id`) AS INTEGER) * 2 AS `Id`, `name` AS `Name` FROM `TestModel` WHERE `TestModel`.`name` ~ 'asd' AND NOT (`TestModel`.`name` IN ('asd', 'asd')) GROUP BY `name`;");
     });
-    test("postgres  should create a select query and use actual table columns", () => {
+    test("postgres should create a select query and use actual table columns", () => {
         const model = defineModel("TestModel", Test, sequelize);
         const query = qiPg.queryBuilder.selectQuery<Test, Test>(model, {
             attributes: {
+                createdAt: { function: "||", params: ["createdAt", { value: " " }, { value: "asd" }] },
                 Id: { function: "test", params: [{ aggregate: "max", column: "createdAt" }, { value: 2 }] },
                 Name: "Name",
             },
@@ -76,6 +77,6 @@ describe("SequelizeQueryInterface", () => {
                 { not: { left: "Id", op: "between", right: ["Id", { value: 9999 }] } }
             ],
         });
-        expect(query.query).toEqual(`SELECT test("max"("createdAt"), 2) AS "Id", "name" AS "Name" FROM "TestModel" WHERE "TestModel"."name" ~ 'asd' AND NOT ("TestModel"."name" IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999)) GROUP BY "name";`);
+        expect(query.query).toEqual(`SELECT "createdAt" || ' ' || 'asd' AS "createdAt", test("max"("createdAt"), 2) AS "Id", "name" AS "Name" FROM "TestModel" WHERE "TestModel"."name" ~ 'asd' AND NOT ("TestModel"."name" IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999)) GROUP BY "name";`);
     });
 });

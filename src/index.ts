@@ -11,7 +11,7 @@ export function createDatabase<
     Views extends Record<string, object> = {}
 >(options?: {
     createDatabase?: boolean;
-    models: {
+    tables: {
         [P in keyof Tables]: Constructor<Tables[P]>;
     };
     views?: {

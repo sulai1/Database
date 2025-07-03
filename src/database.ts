@@ -1,5 +1,5 @@
 import Sequelize, { Model, ModelAttributes, ModelStatic } from "@sequelize/core";
-import { ColumnOptions, CRUDModule, DataType, FilterModule } from "s-api";
+import { ColumnOptions, CRUDModule, DataType, FilterModule, TableModel } from "s-api";
 import { Flatten } from "s-common";
 import { Migrator } from "./migrate";
 import { getSequelizeDataType } from "./table";
@@ -38,6 +38,7 @@ export type Database<
     }>(
         name: string, views: V
     ): FilterModule<Flatten<{ [P in keyof V]: (Tables & Views)[V[P]] }, "_">>;
+    getAttributes: <T>(table: keyof (Tables & Views)) => TableModel<T>;
 }
 export function defineModel(modelName: string, model: new () => object, sequelize: Sequelize) {
     const attributes: ModelAttributes = {};

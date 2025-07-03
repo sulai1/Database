@@ -153,9 +153,13 @@ export class SequelizeQueryBuilder implements QueryBuilder {
                         return Sequelize.fn(value.function, this.getValue(model, value.params[0], bind, aggregate), this.getValue(model, value.params[1], bind, aggregate));
                     throw new Error("Invalid number of parameters for function round");
                 case "||":
-                    if (value.params[1])
-                        return sql`${this.getValue(model, value.params[0], bind, aggregate)} || ${this.getValue(model, value.params[1], bind, aggregate)}`;
-                    throw new Error("Invalid number of parameters for function ||");
+                    if (value.params.length > 1) {
+                        let s = this.getValue(model, value.params[0], bind, aggregate);
+                        for (let i = 1; i < value.params.length; i++) {
+                            s = sql`${s} || ${this.getValue(model, value.params[i], bind, aggregate)}`;
+                        }
+                        return s;
+                    } throw new Error("Invalid number of parameters for function ||");
                 case "cast":
                     if (value.params && value.params.length > 0) {
                         return sql.cast(
