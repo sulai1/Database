@@ -9,7 +9,7 @@ import { Database, defineModel } from "./database";
 import { Migrator, SimpleMigrator } from "./migrate";
 import { createJoinModel, createSequelizeCRUDModel } from "./module";
 import { ViewModel } from "./module/view";
-
+import * as pg from "pg"
 
 
 export default class DefaultDatabase<
@@ -45,6 +45,62 @@ export default class DefaultDatabase<
         } & ConnectionOptions
     ) {
         this.migrator = new SimpleMigrator(this, "./migrations", { createTable: true });
+    }
+
+    async connect() {
+        if (isPostgresOptions(this.options)) {
+            try {
+                this.client = new Client({
+                    user: this.options.user,
+                    password: this.options.password,
+                    host: this.options.host,
+                    port: this.options.port,
+                });
+                await this.client.connect();
+                await this.client.query('CREATE DATABASE ' + this.options.database);
+                await this.client.end();
+            } catch (error) {
+                if ("code" in (error as any) && (error as any).code === "42P04") {
+                    this._sequelize?.log("Database '" + this.options.database + "' already exists, skipping creation");
+                } else {
+                    throw error;
+                }
+            }
+            pg.types.setTypeParser(1114, stringValue => {
+                return new Date(stringValue + '+0000');
+            });
+        }
+        this._sequelize = isPostgresOptions(this.options)
+            ? new Sequelize({
+                dialect: PostgresDialect,
+                database: this.options.database,
+                user: this.options.user,
+                password: this.options.password,
+                host: this.options.host,
+                port: this.options.port,
+                logging: this.options.logging,
+                pool: { idle: Infinity, max: 1 },
+            })
+            : new Sequelize({
+                dialect: SqliteDialect,
+                storage: this.options?.storage ?? ":memory:",
+                pool: this.options?.storage === ":memory:" ? { idle: Infinity, max: 1 } : undefined,
+                logging: this.options?.logging,
+            });
+        for (const modelName in this.options?.tables) {
+            const modelStatic = defineModel(modelName, this.options?.tables[modelName], this._sequelize);
+            this.tables[modelName] = createSequelizeCRUDModel(modelStatic, this._sequelize);
+            this.views[modelName] = this.tables[modelName] as any;
+            this.models[modelName] = { model: modelStatic };
+        }
+        if (this.options?.views) {
+            for (const viewName in this.options.views) {
+                const view = this.options.views[viewName];
+                const viewModel = new ViewModel<Views[typeof viewName]>(this._sequelize, view.model, view.from)
+                this.models[viewName] = { model: viewModel.modelStatic, from: view.from };
+                this.views[viewName] = viewModel as any;
+            }
+        }
     }
 
     getAttributes<T>(model: keyof Tables | keyof Views): TableModel<T> {
@@ -86,60 +142,6 @@ export default class DefaultDatabase<
         ) as unknown as FilterModule<Flatten<{ [P in keyof V]: (Tables & Views)[V[P]] }, "_">>;
         return module;
     }
-
-    async connect() {
-        if (isPostgresOptions(this.options)) {
-            try {
-                this.client = new Client({
-                    user: this.options.user,
-                    password: this.options.password,
-                    host: this.options.host,
-                    port: this.options.port,
-                });
-                await this.client.connect();
-                await this.client.query('CREATE DATABASE ' + this.options.database);
-                await this.client.end();
-            } catch (error) {
-                if ("code" in (error as any) && (error as any).code === "42P04") {
-                    this._sequelize?.log("Database '" + this.options.database + "' already exists, skipping creation");
-                } else {
-                    throw error;
-                }
-            }
-        }
-        this._sequelize = isPostgresOptions(this.options)
-            ? new Sequelize({
-                dialect: PostgresDialect,
-                database: this.options.database,
-                user: this.options.user,
-                password: this.options.password,
-                host: this.options.host,
-                port: this.options.port,
-                logging: this.options.logging,
-                pool: { idle: Infinity, max: 1 },
-            })
-            : new Sequelize({
-                dialect: SqliteDialect,
-                storage: this.options?.storage ?? ":memory:",
-                pool: this.options?.storage === ":memory:" ? { idle: Infinity, max: 1 } : undefined,
-                logging: this.options?.logging,
-            });
-        for (const modelName in this.options?.tables) {
-            const modelStatic = defineModel(modelName, this.options?.tables[modelName], this._sequelize);
-            this.tables[modelName] = createSequelizeCRUDModel(modelStatic, this._sequelize);
-            this.views[modelName] = this.tables[modelName] as any;
-            this.models[modelName] = { model: modelStatic };
-        }
-        if (this.options?.views) {
-            for (const viewName in this.options.views) {
-                const view = this.options.views[viewName];
-                const viewModel = new ViewModel<Views[typeof viewName]>(this._sequelize, view.model, view.from)
-                this.models[viewName] = { model: viewModel.modelStatic, from: view.from };
-                this.views[viewName] = viewModel as any;
-            }
-        }
-    }
-
 
     async close() {
         await this._sequelize?.close();

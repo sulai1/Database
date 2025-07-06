@@ -79,4 +79,13 @@ describe("SequelizeQueryInterface", () => {
         });
         expect(query.query).toEqual(`SELECT "createdAt" || ' ' || 'asd' AS "createdAt", test("max"("createdAt"), 2) AS "Id", "name" AS "Name" FROM "TestModel" WHERE "TestModel"."name" ~ 'asd' AND NOT ("TestModel"."name" IN ('asd', 'asd')) AND (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999) AND (NOT (CAST("TestModel"."id" AS INTEGER) BETWEEN CAST("TestModel"."id" AS INTEGER) AND 9999)) GROUP BY "name";`);
     });
+    test("postgres should allow to select values if they are strings", () => {
+        const model = defineModel("TestModel", Test, sequelize);
+        const query = qiPg.queryBuilder.selectQuery<Test, { Name: string }>(model, {
+            attributes: {
+                Name: { value: "asd" },
+            },
+        });
+        expect(query.query).toEqual(`SELECT 'asd' AS "Name" FROM "TestModel";`);
+    });
 });

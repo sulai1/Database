@@ -191,6 +191,9 @@ export class SequelizeQueryBuilder implements QueryBuilder {
                 return agg;
             }
         } else if (typeof value === "object" && "value" in value) {
+            if (typeof value.value === "string") {
+                return sql`${value.value}`;
+            }
             return value.value;
         }
     }
