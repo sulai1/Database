@@ -81,11 +81,12 @@ describe("SequelizeQueryInterface", () => {
     });
     test("postgres should allow to select values if they are strings", () => {
         const model = defineModel("TestModel", Test, sequelize);
-        const query = qiPg.queryBuilder.selectQuery<Test, { Name: string }>(model, {
+        const query = qiPg.queryBuilder.selectQuery<Test, { Name: string, Id: number }>(model, {
             attributes: {
                 Name: { value: "asd" },
+                Id: { value: 1.0 },
             },
         });
-        expect(query.query).toEqual(`SELECT 'asd' AS "Name" FROM "TestModel";`);
+        expect(query.query).toEqual(`SELECT 'asd' AS "Name", 1 AS "Id" FROM "TestModel";`);
     });
 });
