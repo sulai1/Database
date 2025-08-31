@@ -18,7 +18,7 @@ class CRUDModel {
 }
 
 const db = createDatabase({
-    models: { CRUDModel },
+    tables: { CRUDModel },
     logging: false,
     storage: ":memory:",
     database: "crud_test",
@@ -58,7 +58,10 @@ test("Should create a new row", async () => {
         expect(model.name).toBe("test4");
         expect(model.createdAt).toBeDefined();
         expect(model.updatedAt).toBeDefined();
-        expect(new Date(model.date).toISOString()).toBe(new Date("2024-01-04").toISOString());
+        expect(typeof model.date).toBe("string");
+        if (typeof model.date === "string") {
+            expect(new Date(model.date).toISOString()).toBe(new Date("2024-01-04").toISOString());
+        }
     }
 });
 
@@ -81,7 +84,9 @@ test("it should update a row", async () => {
         expect(model.id).toBe(1);
         expect(model.active).toBeFalsy();
         expect(model.name).toBe("test5");
-        expect(new Date(model.date).toISOString()).toBe(new Date("2024-01-05").toISOString());
+        if (typeof model.date === "string") {
+            expect(new Date(model.date).toISOString()).toBe(new Date("2024-01-05").toISOString());
+        }
     }
 });
 

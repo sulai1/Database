@@ -29,7 +29,7 @@ export class Article {
 
 const db = createDatabase({
     createDatabase: true,
-    models: { Article },
+    tables: { Article },
     logging: false,
     storage: ":memory:"
 })

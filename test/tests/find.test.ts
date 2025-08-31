@@ -13,7 +13,7 @@ const pgConfig = {
 }
 const dbName = "test";
 
-const db = createDatabase({ ...pgConfig, database: dbName, logging: false, models: { TestModel } });
+const db = createDatabase({ ...pgConfig, database: dbName, logging: false, tables: { TestModel } });
 beforeAll(async () => {
     await db.connect()
     await db.sync();

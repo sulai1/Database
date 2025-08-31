@@ -1,5 +1,5 @@
 import { Model, ModelStatic, QueryTypes, Sequelize } from "@sequelize/core";
-import { FilterModule, FilterRequest, SelectOptions } from "s-api";
+import { FilterModule, FilterRequest, InferSelectedAttributes, SelectOptions } from "s-api";
 import { BaseError, Maybe } from "s-common";
 import { DatabaseError } from "../databaseError";
 import { Bind } from "../query/bind";
@@ -15,14 +15,14 @@ export function createFilterModel<
 ): FilterModule<T> {
     const queryInterface = new SequelizeQueryInterface(sequelize);
     return {
-        async find<A extends object = T>(req: FilterRequest<T, A>): Promise<Maybe<A[], BaseError>> {
+        async find<S extends SelectOptions<T>>(req: FilterRequest<T, S>): Promise<Maybe<InferSelectedAttributes<T, S>[], BaseError>> {
             let q: string = "";
             let b: Bind = {};
             try {
-                const { query, bind } = queryInterface.queryBuilder.selectQuery<T, A, C>(model, req);
+                const { query, bind } = queryInterface.queryBuilder.selectQuery<T, S, C>(model, req);
                 q = query;
                 b = bind;
-                const res = await sequelize.query<A>(query, { bind, type: QueryTypes.SELECT });
+                const res = await sequelize.query<InferSelectedAttributes<T, S>>(query, { bind, type: QueryTypes.SELECT });
                 return { data: res, success: true };
             }
             catch (error) {
@@ -32,10 +32,10 @@ export function createFilterModel<
                 }
             }
         },
-        async findOne<A extends object = T>(
-            req: FilterRequest<T, A>,
-        ): Promise<Maybe<A, DatabaseError>> {
-            const res = await this.find<A>({ ...req, limit: 1 });
+        async findOne<S extends SelectOptions<T>>(
+            req: FilterRequest<T, S>,
+        ): Promise<Maybe<InferSelectedAttributes<T, S>, DatabaseError>> {
+            const res = await this.find<S>({ ...req, limit: 1 });
             if (res.success && res.data.length > 0) {
                 return { data: res.data[0], success: true };
             }

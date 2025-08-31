@@ -25,7 +25,7 @@ export class DatabaseTestModel {
 
 test("Should connect to postgres on localhost", async () => {
     const db = createDatabase({
-        models: { "TestModel": DatabaseTestModel },
+        tables: { "TestModel": DatabaseTestModel },
         storage: ":memory:",
         database: "database_test",
         logging: false,

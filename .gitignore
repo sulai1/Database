@@ -2,3 +2,5 @@ node_modules
 dist
 .npmrc
 package-lock.json
+migrations
+coverage

@@ -7,9 +7,9 @@ import { getSequelizeDataType } from '../table';
 export interface QueryBuilder {
     selectQuery<
         T extends {},
-        A extends object = T>(
+        S extends SelectOptions<T>>(
             model: any,
-            req: FilterRequest<T, A>
+            req: FilterRequest<T, S>
         ): { query: string; bind: Bind; };
 }
 
@@ -22,11 +22,11 @@ export class SequelizeQueryBuilder implements QueryBuilder {
 
     selectQuery<
         T extends {},
-        A extends object = T,
+        S extends SelectOptions<T>,
         C extends Partial<T> = T,
         M extends ModelStatic<Model<T, C>> = ModelStatic<Model<T, C>>>(
             model: M,
-            req: FilterRequest<T, A>
+            req: FilterRequest<T, S>
         ): { query: string; bind: Bind; } {
         let bind = {};
         const where = req?.where ? { [Op.and]: this.getWhere<T, C>(model, req.where, bind, {}) } : {};

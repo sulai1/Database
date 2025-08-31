@@ -20,7 +20,7 @@ class B {
 
 const db = createDatabase({
     createDatabase: true,
-    models: { A, B },
+    tables: { A, B },
     storage: ":memory:",
     logging: false,
 })
