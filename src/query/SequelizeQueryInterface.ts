@@ -1,12 +1,13 @@
-import { AbstractQueryInterface, BindOrReplacements, Op, QueryTypes, Sequelize } from '@sequelize/core';
-import { Comparator } from 's-api';
+import { AbstractQueryInterface, BindOrReplacements, Cast, Literal, ModelStatic, Op, QueryTypes, Sequelize, Where } from '@sequelize/core';
 
 import { TableDefinition } from '../table';
+import { SequelizeQueryBuilder } from './QueryBuilder';
+import { SequelizeFunctionImpl } from './FunctionImplementation';
+import { FunctionImplementation } from './FunctionImplementation';
 import { QueryInterface } from './queryInterface';
-import { QueryBuilder, SequelizeQueryBuilder } from './QueryBuilder';
 
 
-export const operatorLookup: { [key in Comparator]: any } = {
+export const operatorLookup: { [key: string]: any } = {
     "=": Op.eq,
     "!=": Op.ne,
     ">": Op.gt,
@@ -21,12 +22,12 @@ export const operatorLookup: { [key in Comparator]: any } = {
 }
 
 
-export class SequelizeQueryInterface implements QueryInterface {
+export class SequelizeQueryInterface<F extends Record<string, any>> implements QueryInterface<F> {
     private queryInterface: AbstractQueryInterface;
-    readonly queryBuilder: SequelizeQueryBuilder;
-    constructor(private sequelize: Sequelize) {
+    readonly queryBuilder: SequelizeQueryBuilder<F>;
+    constructor(private sequelize: Sequelize, f: FunctionImplementation<F, ModelStatic> = new SequelizeFunctionImpl<F, ModelStatic>(sequelize.dialect)) {
         this.queryInterface = sequelize.queryInterface;
-        this.queryBuilder = new SequelizeQueryBuilder(sequelize.dialect);
+        this.queryBuilder = new SequelizeQueryBuilder<F>(sequelize.dialect, f);
     }
 
     async query<T extends {}>(sql: string, options: {

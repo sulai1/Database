@@ -1,9 +1,7 @@
-import { isStatusOk } from "s-api";
+import { Column, Table } from 's-api';
+import DefaultDatabase from '../../src/defaultDatabase';
 
-
-import { Column } from 's-api';
-import { createDatabase } from "../../src";
-
+@Table("TestModel")
 export class DatabaseTestModel {
 
     @Column({ type: "INTEGER", primaryKey: true, autoIncrement: true })
@@ -12,10 +10,10 @@ export class DatabaseTestModel {
     @Column({ type: "STRING", allowNull: false })
     declare name: string;
 
-    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false })
     declare createdAt?: string;
 
-    @Column({ type: "NUMERIC", allowNull: false, precision: 0, defaultValue: () => 0 })
+    @Column({ type: "NUMERIC", allowNull: false, precision: 0 })
     declare sort?: number;
 
     @Column({ type: "JSON", length: 16, allowNull: true })
@@ -24,7 +22,7 @@ export class DatabaseTestModel {
 
 
 test("Should connect to postgres on localhost", async () => {
-    const db = createDatabase({
+    const db = new DefaultDatabase({
         tables: { "TestModel": DatabaseTestModel },
         storage: ":memory:",
         database: "database_test",
@@ -32,20 +30,17 @@ test("Should connect to postgres on localhost", async () => {
     });
     await db.connect();
     await db.sync();
-    const r = await db.tables.TestModel.create([{ name: "test123", createdAt: new Date().toISOString() }]);
-    if (isStatusOk(r)) {
-        expect(r.data.affectedRows).toBe(1);
-    } else {
-        fail(r.error.message);
-    }
-    const res = await db.query("SELECT * FROM \"TestModel\" where name='test123'");
-    expect(res[0].name).toBe("test123");
-    const deleted = await db.tables.TestModel.delete([{ left: "name", op: "=", right: { value: "test123" } }]);
-    if (isStatusOk(deleted)) {
-        expect(deleted.data.affectedRows).toBe(1);
-    }
-    else {
-        fail(deleted.error.message);
-    }
+    const r = await db.tables.TestModel.create({
+        id: 2221,
+        sort: 1,
+        type: "test",
+        name: "test123",
+        createdAt: new Date().toISOString()
+    });
+    expect(r.affectedRows).toBe(1);
+    const res = await db.sequelize.query("SELECT * FROM \"TestModel\" where name='test123'") as [{ id: number, name: string, createdAt: string, sort: number, type: string | null }[], unknown];
+    expect(res[0][0].name).toBe("test123");
+    const deleted = await db.tables.TestModel.delete([{ function: "=", params: ["name", { value: "test123" }] }]);
+    expect(deleted.affectedRows).toBe(1);
     await db.close();
 });

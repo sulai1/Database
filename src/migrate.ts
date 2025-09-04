@@ -2,6 +2,7 @@ import { mkdirSync } from "fs";
 import { readdir, readFile } from "fs/promises";
 import path from "path";
 import { Database } from "./database";
+import { generateModels } from "./migration/generate_models";
 
 export class Migration {
     name!: string;
@@ -75,8 +76,13 @@ export class SimpleMigrator implements Migrator {
                 await this.dataBase.query(`DELETE FROM 'Migration' WHERE name = '${name}'`);
             }
         }
+        generateModels({
+            outDir: this.path,
+            decoratorImport: 's-api',
+        });
         return info;
     }
+
     async migrateAll() {
         const available = await this.available();
         const info = { message: "", success: true };

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, test } from "@jest/globals";
-import { isStatusOk } from "s-api";
 import { BaseError } from "../../../common";
 import { createDatabase } from "../../src";
 import { testRows, tests } from "../params/find.params";
@@ -17,64 +16,46 @@ const db = createDatabase({ ...pgConfig, database: dbName, logging: false, table
 beforeAll(async () => {
     await db.connect()
     await db.sync();
-    const res = await db.tables.TestModel.create(testRows);
-    if (isStatusOk(res)) {
-        expect(res.data.affectedRows).toBe(testRows.length);
-    } else {
-        throw new BaseError(res.error.message, { cause: res.error });
-    }
+    const res = await db.tables.TestModel.create(...testRows);
+    expect(res.affectedRows).toBe(testRows.length);
 }, 10000);
 
 afterAll(async () => {
     const res = await db.tables.TestModel.delete([]);
-    if (!isStatusOk(res)) {
-        throw new BaseError(res.error.message, { cause: res.error });
-    }
-    const res2 = await db.tables.TestModel.find({});
-    if (isStatusOk(res2)) {
-        expect(res2.data).toHaveLength(0);
-    } else {
-        throw new BaseError(res2.error.message, { cause: res2.error });
-
-    }
+    expect(res.affectedRows).toBe(testRows.length);
     await db.close();
 }, 10000);
 
-test("Should return correct type", async () => {
-    const res = await db.tables.TestModel.find({
-        attributes: {
-            x: { aggregate: "max", column: "createdAt" },
-            y: { aggregate: "min", column: "sort" },
-            c: { aggregate: "count", column: "name" },
-            s: { aggregate: "sum", column: "id" },
-        }
-    });
-    if (isStatusOk(res)) {
-        expect(res.data).toHaveLength(1);
+describe("Find Tests", () => {
+    test("Should return correct type", async () => {
+        const res = await db.tables.TestModel.find({
+            attributes: {
+                y: { function: "min", params: ["id"] },
+                c: { function: "count", params: ["createdAt"] },
+                s: { function: "cast", params: [{ function: "sum", params: ["id"] }, { value: "INTEGER" }] },
+            }
+        });
+        expect(res).toHaveLength(1);
 
 
         // to enshure that typescrript infers the correct type at compile time
-        const dtype = res.data[0];
+        const dtype = res[0];
         // but also at runtime
-        expect(typeof dtype.x).toBe("string");
         expect(typeof dtype.y).toBe("number");
-        expect(typeof dtype.c).toBe("number");
+        expect(typeof dtype.c).toBe("string");
         expect(typeof dtype.s).toBe("number");
-    } else {
-        throw new BaseError(res.error.message, { cause: res.error });
-    }
-});
+    });
 
-for (const key in tests) {
+    for (const key in tests) {
 
-    test(key, async () => {
-        const t = tests[key];
-        const res = await db.tables.TestModel.find(t.options);
-        if (isStatusOk(res)) {
-            expect(res.data.length).toBe(t.rows);
+        test(key, async () => {
+            const t = tests[key];
+            if (!t.options) throw new BaseError("Test not found");
+            const res = await db.tables.TestModel.find(t.options);
+            expect(res.length).toBe(t.rows);
             if (!t.expected) return;
             for (const val of t.expected) {
-                const x = res.data[val.index] as any;
+                const x = res[val.index] as any;
                 if (x && val.field in x) {
                     if (val.f) {
                         expect(val.f(x[val.field])).toBe(val.f(val.value));
@@ -83,8 +64,6 @@ for (const key in tests) {
                     }
                 }
             }
-        } else {
-            throw new BaseError(res.error.message, { cause: res.error });
-        }
-    })
-}
+        })
+    }
+});

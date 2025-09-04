@@ -2,7 +2,7 @@ import Sequelize, { ModelStatic, QueryTypes } from "@sequelize/core";
 import { PostgresDialect } from "@sequelize/postgres";
 import { SqliteDialect } from "@sequelize/sqlite3";
 import { Client } from "pg";
-import { CRUDModule, FilterModule, getAttributes, TableModel } from "s-api";
+import { CRUDModule, FilterModule, FunctionDefinition, FunctionDefinitions, getAttributes, StandardFunctionDefinitions, TableModel } from "s-api";
 import { Constructor, Flatten } from "s-common";
 import { ConnectionOptions, isPostgresOptions } from "./connectionOptions";
 import { Database, defineModel } from "./database";
@@ -15,6 +15,7 @@ import * as pg from "pg"
 export default class DefaultDatabase<
     Tables extends Record<string, {}> = {},
     Views extends Record<string, {}> = {},
+    F extends FunctionDefinitions = StandardFunctionDefinitions
 > implements Database<Tables, Views> {
 
     private client?: Client;
@@ -31,7 +32,7 @@ export default class DefaultDatabase<
     views = {} as { [K in keyof (Views & Tables)]: FilterModule<(Views & Tables)[K]> };
 
     constructor(
-        private options?: {
+        private options: {
             createDatabase?: boolean;
             tables: {
                 [P in keyof Tables]: Constructor<Tables[P]>;
@@ -138,7 +139,7 @@ export default class DefaultDatabase<
         const module = createJoinModel(
             name,
             modelStatics,
-            this._sequelize
+            this._sequelize,
         ) as unknown as FilterModule<Flatten<{ [P in keyof V]: (Tables & Views)[V[P]] }, "_">>;
         return module;
     }

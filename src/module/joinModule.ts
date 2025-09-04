@@ -1,6 +1,6 @@
 import { Model, ModelStatic, QueryTypes, Sequelize } from "@sequelize/core";
-import { FilterModule, FilterRequest, InferSelectedAttributes, SelectOptions } from "s-api";
-import { Flatten, Maybe } from "s-common";
+import { FilterModule, FilterRequest, SelectAttributes, SelectResult } from "s-api";
+import { Flatten } from "s-common";
 import { defineView } from "../database";
 import { DatabaseError } from "../databaseError";
 import { SequelizeQueryInterface } from "../query";
@@ -17,13 +17,14 @@ export function createJoinType<M extends { [key: string]: {} }>(name: string, mo
 }
 
 export function createJoinModel<
-    T extends { [key: string]: { [key: string]: {} } }
+    T extends { [key: string]: { [key: string]: {} } },
+    F extends { [key: string]: any } = Record<string, any>
 >(
     name: string,
     modelOptions: { [P in keyof T]: { model: ModelStatic<Model<T[P]>>, from?: string } },
     sequelize: Sequelize,
-): FilterModule<Flatten<T, "_">> {
-    const queryInterface = new SequelizeQueryInterface(sequelize);
+): FilterModule<Flatten<T, "_">, F> {
+    const queryInterface = new SequelizeQueryInterface<F>(sequelize);
     const quote = sequelize.dialect.name === "postgres" ? '"' : "`";
     let models = {} as { [K in keyof T]: ModelStatic<Model<T[K]>> };
     for (const key in modelOptions) {
@@ -32,13 +33,13 @@ export function createJoinModel<
     }
     const model = createJoinType(name, models, sequelize);
     return {
-        async find<S extends SelectOptions<Flatten<T, "_">>>(
-            req: FilterRequest<Flatten<T, "_">, S>,
-        ): Promise<Maybe<InferSelectedAttributes<Flatten<T, "_">, S>[], DatabaseError>> {
+        async find<Attributes extends SelectAttributes<Flatten<T, "_">, F> = SelectAttributes<Flatten<T, "_">, F>>(
+            req: FilterRequest<Flatten<T, "_">, F>
+        ): Promise<SelectResult<Flatten<T, "_">, F, Attributes>> {
             let q: string = "";
             let b: Bind = {};
             try {
-                const { query, bind } = queryInterface.queryBuilder.selectQuery<Flatten<T, "_">, S>(model, req);
+                const { query, bind } = queryInterface.queryBuilder.selectQuery<Flatten<T, "_">, Flatten<T, "_">>(model, req);
                 q = query;
                 b = bind;
                 const tables: [string, string][] = []
@@ -62,24 +63,12 @@ export function createJoinModel<
                 q = q.replace(`FROM ${quote}${model.table.tableName}${quote}`, "FROM " + from);
                 q = q.replace(new RegExp(`${quote}${model.table.tableName}${quote}.`, 'g'), "");
 
-                const res = await sequelize.query<InferSelectedAttributes<Flatten<T, "_">, S>>(q, { bind, type: QueryTypes.SELECT });
-                return { data: res, success: true };
+                return await sequelize.query<SelectResult<Flatten<T, "_">, F, Attributes>[number]>(q, { bind, type: QueryTypes.SELECT });
             }
             catch (error) {
                 console.error(error);
-                return {
-                    success: false, error: new DatabaseError("Internal server error", q, b, error instanceof Error ? error : undefined)
-                }
+                return Promise.reject(new DatabaseError("Internal server error", q, b, error instanceof Error ? error : undefined));
             }
         },
-        async findOne<S extends SelectOptions<Flatten<T, "_">>>(
-            req: FilterRequest<Flatten<T, "_">, S>,
-        ): Promise<Maybe<InferSelectedAttributes<Flatten<T, "_">, S>, DatabaseError>> {
-            const res = await this.find({ ...req, limit: 1 });
-            if (res.success && res.data.length > 0) {
-                return { data: res.data[0], success: true };
-            }
-            return { success: false, error: new DatabaseError("Not found", "", req) };
-        }
     }
 }

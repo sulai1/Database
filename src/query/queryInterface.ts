@@ -4,8 +4,8 @@ import { TableDefinition } from '../table';
 import { QueryBuilder } from './QueryBuilder';
 
 
-export type QueryInterface = {
-    readonly queryBuilder: QueryBuilder;
+export type QueryInterface<F extends Record<string, any>> = {
+    readonly queryBuilder: QueryBuilder<F>;
     query<T extends {}>(sql: string, options: {
         replacements?: BindOrReplacements | undefined,
         validateResult?: (row: T) => { valid: boolean, errors: string[] },

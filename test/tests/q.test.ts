@@ -5,7 +5,7 @@ import { createDatabase } from "../..";
 
 
 export class Article {
-    @Column({ type: "STRING", primaryKey: true, allowNull: false, defaultValue: () => crypto.randomUUID() })
+    @Column({ type: "STRING", primaryKey: true, allowNull: false })
     declare id?: string;
     @Column({ type: "STRING", allowNull: false })
     declare title: string;
@@ -19,11 +19,11 @@ export class Article {
     declare type: "markdown";
     @Column({ type: "STRING", allowNull: false })
     declare ownerId: string;
-    @Column({ type: "INTEGER", allowNull: false, defaultValue: () => 0 })
+    @Column({ type: "INTEGER", allowNull: false })
     declare visits: number;
-    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false })
     declare createdAt?: string;
-    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false })
     declare updatedAt?: string;
 };
 
@@ -38,27 +38,25 @@ const db = createDatabase({
 beforeAll(async () => {
     await db.connect();
     await db.sync();
-    const res = await db.tables.Article.create([
+    const res = await db.tables.Article.create(
         {
+            id: "1",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
             title: "Test Article",
             subtitle: "Test Subtitle",
             description: "Test Description",
             body: "Test Body",
             type: "markdown",
             ownerId: "1",
-            visits: 0
+            visits: 0,
         }
-    ]);
-    if (isStatusOk(res)) {
-        expect(res.data.affectedRows).toBe(1);
-    }
-    else {
-        throw new Error(res.error.message);
-    }
-    return;
+    );
+    expect(res.affectedRows).toBe(1);
 });
 
 afterAll(async () => {
+
     await db.tables.Article.delete([]);
     await db.close();
     return;
@@ -66,10 +64,11 @@ afterAll(async () => {
 
 describe("Article CRUD", () => {
     it("should find an article", async () => {
-        const article = await db.tables.Article.find({ attributes: { a: "id" }, limit: 10, order: [["a", "ASC"]] });
-        expect(isStatusOk(article)).toBeTruthy();
-        if (isStatusOk(article)) {
-            expect(article.data.length).toBe(1);
-        }
+        const article = await db.tables.Article.find({
+            attributes: { a: "id" },
+            limit: 10,
+            orderBy: [["id", "asc"]]
+        });
+        expect(article.length).toBe(1);
     });
 });

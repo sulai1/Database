@@ -1,4 +1,4 @@
-import { FilterRequest, SelectOptions, SelectRenameOptions } from "s-api";
+import { FilterRequest } from "s-api";
 
 import { Column } from 's-api';
 
@@ -10,10 +10,10 @@ export class TestModel {
     @Column({ type: "STRING", allowNull: false })
     declare name: string;
 
-    @Column({ type: "DATE", allowNull: false, defaultValue: () => new Date().toISOString() })
+    @Column({ type: "DATE", allowNull: false })
     declare createdAt?: string;
 
-    @Column({ type: "INTEGER", allowNull: false, precision: 0, defaultValue: () => 0 })
+    @Column({ type: "INTEGER", allowNull: false, precision: 0 })
     declare sort?: number;
 
     @Column({ type: "STRING", length: 16, allowNull: true })
@@ -33,25 +33,13 @@ export const tests: {
         rows: number;
     };
 } = {
-    "simple object filter": {
-        options: {
-            where: testRows[0]
-        },
-        rows: 1,
-        expected: [
-            { index: 0, field: "name", value: "test" },
-            { index: 0, field: "createdAt", value: "2024-01-21 00:00:00+00" },
-            { index: 0, field: "sort", value: 22 },
-            { index: 0, field: "type", value: "t" }
-        ]
-    },
     "should group attributes with no aggregate automatically if one attribute is grouped": {
         options: {
             attributes: {
-                x: { aggregate: "max", column: "createdAt" },
+                x: { function: "max", params: ["createdAt"] },
                 y: "type"
             },
-            order: [["type", "ASC"]]
+            orderBy: [["type", "asc"]]
         },
         rows: 2, expected: [
             { index: 0, field: "y", value: "b" },
@@ -63,7 +51,7 @@ export const tests: {
     "should retrieve max of date": {
         options: {
             attributes: {
-                x: { aggregate: "max", column: "createdAt" }
+                x: { function: "max", params: ["createdAt"] }
             }
         }, rows: 1, expected: [
             { index: 0, field: "x", value: "2024-03-21" }
@@ -84,14 +72,14 @@ export const tests: {
     },
     "should find all with attributes with = filter": {
         options: {
-            where: [{ left: "name", op: "=", right: { value: "test" } }]
+            where: [{ function: "=", params: ["name", { value: "test" }] }]
         }, rows: 1, expected: [
             { index: 0, field: "name", value: "test" }
         ]
     },
     "should find all with attributes with like filter": {
         options: {
-            where: [{ left: "name", op: "like", right: { value: "test%" } }]
+            where: [{ function: "like", params: ["name", { value: "test%" }] }]
         }, rows: 2, expected: [
             { index: 0, field: "name", value: "test" },
             { index: 1, field: "name", value: "test2" }
@@ -100,31 +88,36 @@ export const tests: {
     "should find all between": {
         options: {
             where: [{
-                and: [
-                    { left: "sort", op: ">=", right: { value: 10 } },
-                    { left: "sort", op: "<=", right: { value: 20 } }
+                function: "and",
+                params: [
+                    { function: ">=", params: ["sort", { value: 10 }] },
+                    { function: "<=", params: ["sort", { value: 20 }] }
                 ]
             }],
             attributes: { a: "sort" },
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 2, expected: [
             { index: 0, field: "a", value: 11 },
         ]
     },
     "should count the rows": {
         options: {
-            attributes: { a: { column: "type", aggregate: "count" } }
-        }, rows: 1, expected: [
+            attributes: {
+                a: { function: "cast", params: [{ params: ["type"], function: "count" }, { value: "INTEGER" }] }
+            },
+        },
+        rows: 1,
+        expected: [
             { index: 0, field: "a", value: 3 }
         ]
     },
-    "should aggregate by type": {
+    "should function by type": {
         options: {
             attributes: {
-                sum: { column: "sort", aggregate: "sum" },
+                sum: { function: "cast", params: [{ params: ["sort"], function: "sum" }, { value: "INTEGER" }] },
                 type: "type"
             },
-            order: [["type", "DESC"]]
+            orderBy: [["type", "desc"]]
         }, rows: 2, expected: [
             { index: 0, field: "sum", value: 33 },
             { index: 0, field: "type", value: "t" },
@@ -146,7 +139,7 @@ export const tests: {
     "should limit the results": {
         options: {
             limit: 1,
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 1, expected: [
             { index: 0, field: "name", value: "test2" }
         ]
@@ -154,7 +147,7 @@ export const tests: {
     "should offset the results": {
         options: {
             offset: 1,
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 2, expected: [
             { index: 1, field: "name", value: "test" },
             { index: 0, field: "name", value: "a" }
@@ -162,7 +155,7 @@ export const tests: {
     },
     "should order the results": {
         options: {
-            order: [["sort", "DESC"]]
+            orderBy: [["sort", "desc"]]
         }, rows: 3, expected: [
             { index: 0, field: "sort", value: 22 },
             { index: 1, field: "sort", value: 13 },
@@ -171,8 +164,10 @@ export const tests: {
     },
     "should work with function in where": {
         options: {
-            where: [{ left: "type", op: "=", right: { function: "substring", params: ["name", { value: 1 }, { value: 1 }] } }],
-            order: [["sort", "ASC"]]
+            where: [{
+                function: "=", params: ["type", { function: "substring", params: ["name", { value: 1 }, { value: 1 }] }],
+            }],
+            orderBy: [["sort", "asc"]]
         }, rows: 2, expected: [
             { index: 0, field: "name", value: "test2" },
             { index: 1, field: "name", value: "test" },
@@ -184,7 +179,7 @@ export const tests: {
                 x: { function: "substring", params: ["name", { value: 1 }, { value: 1 }] },
                 type: "type"
             },
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 3, expected: [
             { index: 0, field: "x", value: "t" },
             { index: 1, field: "x", value: "a" },
@@ -197,7 +192,7 @@ export const tests: {
                 x: { function: "substring", params: [{ function: "upper", params: ["name"] }, { value: 1 }, { value: 1 }] },
                 type: "type"
             },
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 3, expected: [
             { index: 0, field: "x", value: "T" },
             { index: 1, field: "x", value: "A" },
@@ -209,7 +204,7 @@ export const tests: {
             attributes: {
                 x: { function: "+", params: ["sort", { value: 1 }] },
             },
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 3, expected: [
             { index: 0, field: "x", value: 12 },
         ]
@@ -217,20 +212,20 @@ export const tests: {
     "should concat a number and a string": {
         options: {
             attributes: {
-                x: { function: "||", params: ["sort", "type"] },
+                x: { function: "concat", params: ["sort", "type"] },
             },
-            order: [["sort", "ASC"]]
+            orderBy: [["sort", "asc"]]
         }, rows: 3, expected: [
             { index: 0, field: "x", value: "11t" },
         ]
     },
-    "should aggregate with function": {
+    "should function with function": {
         options: {
             attributes: {
-                x: { function: "*", params: [{ aggregate: "sum", column: "id" }, { value: 2 }] },
+                x: { function: "*", params: [{ function: "cast", params: [{ function: "sum", params: ["id"] }, { value: "INTEGER" }] }, { value: 2 }] },
                 y: "type"
             },
-            order: [["type", "ASC"]]
+            orderBy: [["type", "asc"]]
         }, rows: 2, expected: [
             { index: 0, field: "x", value: 6 },
             { index: 0, field: "y", value: "b" },
@@ -245,10 +240,10 @@ export const tests: {
                 y: "type"
             },
             where: [
-                { not: { left: "type", op: "=", right: { value: "b" } } },
-                { not: { left: "id", op: "between", right: [{ value: 2 }, { value: 3 }] } }
+                { function: "not", params: [{ function: "=", params: ["type", { value: "b" }] }] },
+                { function: "not", params: [{ function: "between", params: ["id", { value: 2 }, { value: 3 }] }] }
             ],
-            order: [["type", "ASC"]]
+            orderBy: [["type", "asc"]]
         }, rows: 1, expected: [
             { index: 0, field: "x", value: 1 },
             { index: 0, field: "y", value: "t" },

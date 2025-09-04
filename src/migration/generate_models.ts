@@ -1,6 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { Client } from 'pg';
+import { Database } from '../database';
+import { createDatabase } from '..';
 
 /*
 Simple CLI usage:
@@ -73,7 +75,7 @@ function mapPostgresTypeToTs(data_type: string, udt_name: string | null): string
     return 'any';
 }
 
-async function getTables(client: Client, schema: string) {
+async function getTables(client: Database, schema: string) {
     const q = `
 		SELECT table_name, table_type
 		FROM information_schema.tables
@@ -81,11 +83,11 @@ async function getTables(client: Client, schema: string) {
 		  AND table_type IN ('BASE TABLE', 'VIEW')
 		ORDER BY table_name;
 	`;
-    const res = await client.query(q, [schema]);
+    const res = await client.query(q, { bind: [schema] });
     return res.rows as { table_name: string; table_type: string }[];
 }
 
-async function getColumns(client: Client, schema: string, table: string) {
+async function getColumns(client: Database, schema: string, table: string) {
     const q = `
 		SELECT column_name, is_nullable, data_type, udt_name, column_default,
 		       character_maximum_length, numeric_precision, numeric_scale
@@ -94,11 +96,11 @@ async function getColumns(client: Client, schema: string, table: string) {
 		  AND table_name = $2
 		ORDER BY ordinal_position;
 	`;
-    const res = await client.query(q, [schema, table]);
+    const res = await client.query(q, { bind: [schema, table] });
     return res.rows as ColumnInfo[];
 }
 
-async function getPrimaryKeys(client: Client, schema: string, table: string) {
+async function getPrimaryKeys(client: Database, schema: string, table: string) {
     const q = `
 		SELECT kcu.column_name
 		FROM information_schema.table_constraints tc
@@ -109,8 +111,8 @@ async function getPrimaryKeys(client: Client, schema: string, table: string) {
 		  AND tc.table_name = $2
 		  AND tc.constraint_type = 'PRIMARY KEY';
 	`;
-    const res = await client.query(q, [schema, table]);
-    return res.rows.map(r => r.column_name) as string[];
+    const res = await client.query(q, { bind: [schema, table] });
+    return res.rows.map((r: { column_name: any; }) => r.column_name) as string[];
 }
 
 function renderModel(className: string, tableName: string, isView: boolean, columns: ColumnInfo[], pks: string[], decoratorImport: string) {
@@ -195,26 +197,60 @@ async function main() {
     const outDir = args.outDir || './generated';
     const schema = args.schema || process.env.PGSCHEMA || 'public';
     const decoratorImport = args.decoratorImports || 'decorators';
-
     const port = args.port ? parseInt(args.port, 10) : (process.env.PGPORT ? parseInt(process.env.PGPORT, 10) : 5432);
 
-    const client = new Client({
-        host: args.host || process.env.PGHOST,
+
+    await generateModels({
+        outDir,
+        schema,
+        decoratorImport,
         port,
-        user: args.user || process.env.PGUSER,
-        password: String(args.password || process.env.PGPASSWORD || ''),
         database: args.database || process.env.PGDATABASE,
+        host: args.host || process.env.PGHOST,
+        user: args.user || process.env.PGUSER,
+        password: args.password || process.env.PGPASSWORD
     });
 
-    await client.connect();
+}
+export async function generateModels(options: {
+    outDir?: string;
+    schema?: string;
+    decoratorImport?: string;
+    host?: string;
+    port?: number;
+    user?: string;
+    password?: string;
+    database?: string | Database;
+}) {
+
+    const outDir = options.outDir || './generated';
+    const schema = options.schema || process.env.PGSCHEMA || 'public';
+    const decoratorImport = options.decoratorImport || 'decorators';
+    const port = options.port ? options.port : 5432;
+    let db: Database;
+    if (typeof options.database === 'string') {
+        db = createDatabase({
+            host: options.host || process.env.PGHOST || 'localhost',
+            port,
+            user: options.user || process.env.PGUSER || 'postgres',
+            password: String(options.password || process.env.PGPASSWORD || ''),
+            database: options.database || process.env.PGDATABASE || 'postgres',
+            tables: {},
+        });
+        await db.connect();
+    } else if (options.database) {
+        db = options.database;
+    } else {
+        throw new Error('Invalid database option');
+    }
 
     try {
-        const tables = await getTables(client, schema);
+        const tables = await getTables(db, schema);
         await fs.mkdir(outDir, { recursive: true });
 
         for (const t of tables) {
-            const cols = await getColumns(client, schema, t.table_name);
-            const pks = await getPrimaryKeys(client, schema, t.table_name);
+            const cols = await getColumns(db, schema, t.table_name);
+            const pks = await getPrimaryKeys(db, schema, t.table_name);
             const className = toPascalCase(t.table_name);
             const modelSrc = renderModel(className, t.table_name, t.table_type === 'VIEW', cols, pks, decoratorImport);
             const creationSrc = renderCreationModel(className, cols);
@@ -225,7 +261,7 @@ async function main() {
             console.log(`Generated: ${fileModel}`);
         }
     } finally {
-        await client.end();
+        await db.close();
     }
 }
 

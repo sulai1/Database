@@ -81,6 +81,7 @@ export function defineView<T extends {}>(modelName: string,
         createdAt: false,
         updatedAt: false,
         noPrimaryKey: true,
+        tableName: modelName,
     });
     modelStatic.removeAttribute("id");
     return modelStatic;

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { FunctionDefinitions, StandardFunctionDefinitions } from 's-api';
 import { Constructor } from 's-common';
 import { ConnectionOptions } from './connectionOptions';
 import { Database } from './database';
@@ -8,8 +9,9 @@ export { Database } from "./database";
 
 export function createDatabase<
     Tables extends Record<string, object>,
-    Views extends Record<string, object> = {}
->(options?: {
+    Views extends Record<string, object> = {},
+    F extends FunctionDefinitions = StandardFunctionDefinitions
+>(options: {
     createDatabase?: boolean;
     tables: {
         [P in keyof Tables]: Constructor<Tables[P]>;
@@ -21,5 +23,5 @@ export function createDatabase<
         };
     };
 } & ConnectionOptions): Database<Tables, Views> {
-    return new DefaultDatabase<Tables, Views>(options);
+    return new DefaultDatabase<Tables, Views, F>(options);
 }
