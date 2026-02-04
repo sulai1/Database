@@ -25,8 +25,8 @@ export class SimpleMigrator implements Migrator {
                 name VARCHAR(255) NOT NULL,
                 date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (name)
-            )`).then((res) => {
-                if (res?.error)
+            )`).catch((res) => {
+                if (res.error)
                     throw new Error(res.error);
             })
         }
@@ -41,8 +41,8 @@ export class SimpleMigrator implements Migrator {
     }
 
     async applied(): Promise<Migration[]> {
-        const migrations = await this.dataBase.query('SELECT * FROM "Migration" ORDER BY name');
-        return migrations ? migrations.rows : [];
+        const migrations = await this.dataBase.query<Migration[]>('SELECT * FROM "Migration" ORDER BY name');
+        return migrations ? migrations : [];
     }
 
     async available(): Promise<Migration[]> {

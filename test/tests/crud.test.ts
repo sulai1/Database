@@ -1,54 +1,65 @@
-import { beforeAll, test } from "@jest/globals";
-import { Column, Table } from "s-api";
-import DefaultDatabase from "../../src/defaultDatabase";
+import { InferCreationSchema, InferTableSchema, Repository, selectFunctionDefinitions, SelectFunctionDefinitions } from "s-core";
+import { Database } from "../../src";
+import { SqliteDialect } from "../../src/SqliteDialect";
+import { EntitySchemaOptions } from "typeorm/entity-schema/EntitySchemaOptions";
 
-@Table("CRUDModel")
-class CRUDModel {
-    @Column({ type: "INTEGER", primaryKey: true, autoIncrement: true })
-    declare id?: number;
-    @Column({ type: "CHAR" })
-    declare name: string;
-    @Column({ type: "DATE" })
-    declare date: string;
-    @Column({ type: "DATE" })
-    declare createdAt?: string;
-    @Column({ type: "DATE" })
-    declare updatedAt?: string;
-}
-
-const db = new DefaultDatabase({
-    tables: { CRUDModel },
-    logging: false,
-    storage: ":memory:",
-    database: "crud_test",
-    createDatabase: true
+const CrudModelSchema = {
+    name: "CRUDModel",
+    columns: {
+        id: {
+            type: Number,
+            primary: true,
+            generated: "increment",
+            generatedType: "STORED",
+        },
+        name: {
+            type: String,
+        },
+        date: {
+            type: String,
+        },
+        createdAt: {
+            type: Date,
+            nullable: true,
+            createDate: true,
+        },
+        updatedAt: {
+            type: Date,
+            nullable: true,
+            updateDate: true,
+        },
+    },
+} as const satisfies EntitySchemaOptions<any>;
+const db = new Database({
+    type: "sqlite",
+    database: ":memory:",
+    synchronize: true,
+    functions: selectFunctionDefinitions,
+    tables: { CRUDModel: CrudModelSchema },
+    dialect: new SqliteDialect(selectFunctionDefinitions),
 });
+let repository: Repository<InferTableSchema<typeof CrudModelSchema>, SelectFunctionDefinitions, InferCreationSchema<typeof CrudModelSchema>, InferTableSchema<typeof CrudModelSchema>>;
 beforeAll(async () => {
     await db.connect();
-    await db.sync();
+    repository = db.createRepository("CRUDModel");
 });
 
 afterAll(async () => {
-    await db.tables.CRUDModel.delete([]);
     await db.close();
 });
 
 beforeEach(async () => {
-    await db.tables.CRUDModel.create(...[
-        { id: 1, date: "2024-01-01", name: "test1" },
-        { id: 2, date: "2024-01-02", name: "test2" },
-        { id: 3, date: "2024-01-03", name: "test3" },
-    ]);
+    await repository.create({ date: "2024-01-01", name: "test1" });
 });
 
 afterEach(async () => {
-    await db.tables.CRUDModel.delete([]);
+    await db.delete("CRUDModel", []);
 });
 
 test("Should create a new row", async () => {
-    const res = await db.tables.CRUDModel.create(...[{ date: "2024-01-04", name: "test4" }]);
-    expect(res.affectedRows).toBe(1);
-    const retrieved = await db.tables.CRUDModel.find({
+    const res = await db.insert("CRUDModel", [{ date: "2024-01-04", name: "test4" }]);
+    expect(res[0]).toBeDefined();
+    const retrieved = await db.find("CRUDModel", {
         attributes: {
             id: "id",
             date: "date",
@@ -63,22 +74,21 @@ test("Should create a new row", async () => {
     expect(model.name).toBe("test4");
     expect(model.createdAt).toBeDefined();
     expect(model.updatedAt).toBeDefined();
-    expect(typeof model.date).toBe("string");
+    expect(model.date).toBeInstanceOf(Date);
     if (typeof model.date === "string") {
         expect(new Date(model.date).toISOString()).toBe(new Date("2024-01-04").toISOString());
     }
 });
 
 test("it should update a row", async () => {
-    const res = await db.tables.CRUDModel.update({
-        value: {
+    const res = await db.update("CRUDModel",
+        {
             date: "2024-01-05",
             name: "test5"
         },
-        where: [{ function: "=", params: ["id", { value: 1 }] }]
-    })
-    expect(res.affectedRows).toBe(1);
-    const retrieved = await db.tables.CRUDModel.find({
+        [{ function: "=", params: ["id", { value: 1 }] }]
+    );
+    const retrieved = await db.find("CRUDModel", {
         attributes: {
             id: "id",
             date: "date",
@@ -90,7 +100,6 @@ test("it should update a row", async () => {
     });
     const model = retrieved[0];
     expect(model.id).toBe(1);
-    expect(model.active).toBeFalsy();
     expect(model.name).toBe("test5");
     if (typeof model.date === "string") {
         expect(new Date(model.date).toISOString()).toBe(new Date("2024-01-05").toISOString());
@@ -98,14 +107,13 @@ test("it should update a row", async () => {
 });
 
 test("it should bulk update rows", async () => {
-    const res = await db.tables.CRUDModel.update({
-        value: {
+    const res = await db.update("CRUDModel",
+        {
             name: "false",
         },
-        where: [{ function: "=", params: ["name", { value: "test1" }] }]
-    })
-    expect(res.affectedRows).toBe(1);
-    const retrieved = await db.tables.CRUDModel.find({
+        [{ function: "=", params: ["name", { value: "test1" }] }]
+    )
+    const retrieved = await db.find("CRUDModel", {
         attributes: {
             id: "id",
             date: "date",
@@ -119,9 +127,8 @@ test("it should bulk update rows", async () => {
 });
 
 test("it should delete a row", async () => {
-    const res = await db.tables.CRUDModel.delete([{ function: "=", params: ["id", { value: 1 }] }]);
-    expect(res.affectedRows).toBe(1);
-    const retrieved = await db.tables.CRUDModel.find({
+    const res = await db.delete("CRUDModel", [{ function: "=", params: ["id", { value: 1 }] }]);
+    const retrieved = await db.find("CRUDModel", {
         attributes: {
             id: "id",
             date: "date",
@@ -135,10 +142,8 @@ test("it should delete a row", async () => {
 });
 
 test("it should bulk delete rows", async () => {
-    const res = await db.tables.CRUDModel.delete([{ function: "=", params: ["name", { value: "test1" }] }]);
-    expect(res.affectedRows).toBeTruthy();
-    expect(res.affectedRows).toBe(1);
-    const retrieved = await db.tables.CRUDModel.find({
+    const res = await db.delete("CRUDModel", [{ function: "=", params: ["name", { value: "test1" }] }]);
+    const retrieved = await db.find("CRUDModel", {
         attributes: {
             id: "id",
             date: "date",

@@ -1,6 +1,6 @@
 
 import { afterAll, beforeAll } from "@jest/globals";
-import { Column, isStatusOk } from "s-api";
+import { Column } from "s-api";
 import { createDatabase } from "../..";
 
 
@@ -35,8 +35,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await db.tables.A.delete([]);
-    await db.tables.B.delete([]);
+    await db.tables.A.delete({ where: [] });
+    await db.tables.B.delete({ where: [] });
     await db.close();
 });
 

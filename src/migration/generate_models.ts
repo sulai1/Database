@@ -1,8 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { Client } from 'pg';
 import { Database } from '../database';
-import { createDatabase } from '..';
 
 /*
 Simple CLI usage:
@@ -83,8 +81,7 @@ async function getTables(client: Database, schema: string) {
 		  AND table_type IN ('BASE TABLE', 'VIEW')
 		ORDER BY table_name;
 	`;
-    const res = await client.query(q, { bind: [schema] });
-    return res.rows as { table_name: string; table_type: string }[];
+    return await client.query<{ table_name: string; table_type: string }[]>(q, { bind: [schema] });
 }
 
 async function getColumns(client: Database, schema: string, table: string) {
@@ -96,8 +93,7 @@ async function getColumns(client: Database, schema: string, table: string) {
 		  AND table_name = $2
 		ORDER BY ordinal_position;
 	`;
-    const res = await client.query(q, { bind: [schema, table] });
-    return res.rows as ColumnInfo[];
+    return await client.query<ColumnInfo[]>(q, { bind: [schema, table] });
 }
 
 async function getPrimaryKeys(client: Database, schema: string, table: string) {
@@ -111,8 +107,8 @@ async function getPrimaryKeys(client: Database, schema: string, table: string) {
 		  AND tc.table_name = $2
 		  AND tc.constraint_type = 'PRIMARY KEY';
 	`;
-    const res = await client.query(q, { bind: [schema, table] });
-    return res.rows.map((r: { column_name: any; }) => r.column_name) as string[];
+    const res = await client.query<{ column_name: string }[]>(q, { bind: [schema, table] });
+    return res.map((r: { column_name: any; }) => r.column_name) as string[];
 }
 
 function renderModel(className: string, tableName: string, isView: boolean, columns: ColumnInfo[], pks: string[], decoratorImport: string) {

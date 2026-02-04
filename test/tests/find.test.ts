@@ -17,7 +17,7 @@ beforeAll(async () => {
     await db.connect()
     await db.sync();
     const res = await db.tables.TestModel.create(...testRows);
-    expect(res.affectedRows).toBe(testRows.length);
+    expect(res.length).toBe(testRows.length);
 }, 10000);
 
 afterAll(async () => {
@@ -32,7 +32,7 @@ describe("Find Tests", () => {
             attributes: {
                 y: { function: "min", params: ["id"] },
                 c: { function: "count", params: ["createdAt"] },
-                s: { function: "cast", params: [{ function: "sum", params: ["id"] }, { value: "INTEGER" }] },
+                s: { function: "cast", params: [{ function: "sum", params: ["id"] }, { value: "number" }] },
             }
         });
         expect(res).toHaveLength(1);
@@ -42,7 +42,7 @@ describe("Find Tests", () => {
         const dtype = res[0];
         // but also at runtime
         expect(typeof dtype.y).toBe("number");
-        expect(typeof dtype.c).toBe("string");
+        expect(typeof dtype.c).toBe("number");
         expect(typeof dtype.s).toBe("number");
     });
 
@@ -53,7 +53,7 @@ describe("Find Tests", () => {
             if (!t.options) throw new BaseError("Test not found");
             const res = await db.tables.TestModel.find(t.options);
             expect(res.length).toBe(t.rows);
-            if (!t.expected) return;
+            if (!t.expected) return; res
             for (const val of t.expected) {
                 const x = res[val.index] as any;
                 if (x && val.field in x) {

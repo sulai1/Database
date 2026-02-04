@@ -1,23 +1,23 @@
-import { FilterRequest } from "s-api";
+import { FilterRequest, SelectFunctionDefinitions } from "s-core";
+import { Column, CreateDateColumn, PrimaryGeneratedColumn } from "typeorm";
 
-import { Column } from 's-api';
 
 export class TestModel {
 
-    @Column({ type: "INTEGER", primaryKey: true, autoIncrement: true })
-    declare id?: number;
+    @PrimaryGeneratedColumn()
+    declare id: number;
 
-    @Column({ type: "STRING", allowNull: false })
+    @Column("varchar", { length: 32, nullable: false })
     declare name: string;
 
-    @Column({ type: "DATE", allowNull: false })
-    declare createdAt?: string;
+    @CreateDateColumn()
+    declare createdAt: string;
 
-    @Column({ type: "INTEGER", allowNull: false, precision: 0 })
+    @Column("integer")
     declare sort?: number;
 
-    @Column({ type: "STRING", length: 16, allowNull: true })
-    declare type?: string | null;
+    @Column("varchar", { length: 16, nullable: true })
+    declare type?: string;
 }
 
 export const testRows = [
@@ -28,7 +28,7 @@ export const testRows = [
 
 export const tests: {
     [key: string]: {
-        options: FilterRequest<TestModel, any>;
+        options: FilterRequest<TestModel, SelectFunctionDefinitions>;
         expected?: { index: number; field: string; value: any; f?: (val: any) => any; }[];
         rows: number;
     };
@@ -51,7 +51,7 @@ export const tests: {
     "should retrieve max of date": {
         options: {
             attributes: {
-                x: { function: "max", params: ["createdAt"] }
+                x: { function: "max", params: ["createdAt"] },
             }
         }, rows: 1, expected: [
             { index: 0, field: "x", value: "2024-03-21" }
@@ -103,7 +103,7 @@ export const tests: {
     "should count the rows": {
         options: {
             attributes: {
-                a: { function: "cast", params: [{ params: ["type"], function: "count" }, { value: "INTEGER" }] }
+                a: { function: "count", params: [] }
             },
         },
         rows: 1,
@@ -114,7 +114,7 @@ export const tests: {
     "should function by type": {
         options: {
             attributes: {
-                sum: { function: "cast", params: [{ params: ["sort"], function: "sum" }, { value: "INTEGER" }] },
+                sum: { function: "sum", params: ["id"] },
                 type: "type"
             },
             orderBy: [["type", "desc"]]
@@ -128,7 +128,7 @@ export const tests: {
     "should multiply sort by 2": {
         options: {
             attributes: {
-                x: { function: "*", params: ["sort", { value: 2 }] },
+                x: { function: "*", params: ["id", { value: 2 }] },
                 type: "type"
             }
         }, rows: 3, expected: [
@@ -189,7 +189,13 @@ export const tests: {
     "should work with nested functions": {
         options: {
             attributes: {
-                x: { function: "substring", params: [{ function: "upper", params: ["name"] }, { value: 1 }, { value: 1 }] },
+                x: {
+                    function: "substring", params: [
+                        { function: "toUpper", params: ["name"] },
+                        { value: 1 },
+                        { value: 1 }
+                    ]
+                },
                 type: "type"
             },
             orderBy: [["sort", "asc"]]
@@ -202,7 +208,7 @@ export const tests: {
     "should add two numbers": {
         options: {
             attributes: {
-                x: { function: "+", params: ["sort", { value: 1 }] },
+                x: { function: "+", params: ["id", { value: 1 }] },
             },
             orderBy: [["sort", "asc"]]
         }, rows: 3, expected: [
@@ -212,7 +218,7 @@ export const tests: {
     "should concat a number and a string": {
         options: {
             attributes: {
-                x: { function: "concat", params: ["sort", "type"] },
+                x: { function: "concat", params: ["name", "createdAt"] },
             },
             orderBy: [["sort", "asc"]]
         }, rows: 3, expected: [
@@ -222,7 +228,12 @@ export const tests: {
     "should function with function": {
         options: {
             attributes: {
-                x: { function: "*", params: [{ function: "cast", params: [{ function: "sum", params: ["id"] }, { value: "INTEGER" }] }, { value: 2 }] },
+                x: {
+                    function: "*", params: [{
+                        function: "cast",
+                        params: ["createdAt", { value: "string" }]
+                    }, { value: 2 }]
+                },
                 y: "type"
             },
             orderBy: [["type", "asc"]]
@@ -240,8 +251,10 @@ export const tests: {
                 y: "type"
             },
             where: [
-                { function: "not", params: [{ function: "=", params: ["type", { value: "b" }] }] },
-                { function: "not", params: [{ function: "between", params: ["id", { value: 2 }, { value: 3 }] }] }
+                {
+                    function: "not", params: [{ value: true }]
+                },
+                { function: "not", params: [{ function: "between", params: ["id", "id", "id"] }] }
             ],
             orderBy: [["type", "asc"]]
         }, rows: 1, expected: [

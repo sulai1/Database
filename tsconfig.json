@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "CommonJS",
+    "module": "esnext",
     "moduleResolution": "node",
     "esModuleInterop": true,
     "declaration": true,
@@ -15,6 +15,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "test/**/*.ts",
     "index.ts"
   ],
 }

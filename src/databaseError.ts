@@ -1,4 +1,4 @@
-import { BaseError } from "s-common";
+import { BaseError } from "s-core";
 
 export class DatabaseError extends BaseError {
     constructor(message: string, private query?: string, bind?: {}, public cause?: Error,) {
